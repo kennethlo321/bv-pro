@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Login -->
+    <string name="login_requesting">正在獲取二維碼…</string>
+    <string name="login_wait_for_scan">請使用 B 站 App 掃描二維碼</string>
+    <string name="login_wait_for_confirm">請在 B 站 App 確認登入</string>
+    <string name="login_expired">二維碼已過期</string>
+    <string name="login_success">登入成功</string>
+    <string name="login_error">登入失敗</string>
+    <string name="login_retry">重試</string>
+    <string name="login_title">登入</string>
+
+    <!-- User Switch -->
+    <string name="user_switch_title">帳號管理</string>
+    <string name="user_switch_add">新增帳號</string>
+    <string name="user_switch_manage">管理</string>
+    <string name="user_switch_delete_confirm">確定刪除該帳號？</string>
+    <string name="user_switch_delete_confirm_btn">刪除</string>
+    <string name="user_switch_cancel">取消</string>
+    <string name="user_switch_show_token">查看憑證</string>
+    <string name="user_switch_delete">刪除帳號</string>
+    <string name="user_switch_no_users">暫無帳號，請登入</string>
+    <string name="user_switch_current">目前</string>
+
+    <!-- User Panel -->
+    <string name="user_panel_incognito">無痕模式</string>
+    <string name="user_panel_following">關注</string>
+    <string name="user_panel_account">帳號管理</string>
+    <string name="user_panel_not_login">未登入</string>
+
+    <!-- Common -->
+    <string name="loading">載入中…</string>
+    <string name="load_failed">載入失敗</string>
+</resources>
