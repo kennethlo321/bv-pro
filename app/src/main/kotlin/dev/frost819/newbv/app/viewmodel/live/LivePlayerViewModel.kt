@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.live
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,12 +96,12 @@ class LivePlayerViewModel
                 override fun onVideoDecodeUnsupported() {
                     logger.error { "Live video decode unsupported: quality=${_uiState.value.currentQuality}" }
                     // 直播是单条流，无法换编码；提示用户切画质或线路自救
-                    failPlayback("解碼失敗，請嘗試切換畫質或線路")
+                    failPlayback(str(R.string.live_player_view_model_1))
                 }
 
                 override fun onAudioDecodeUnsupported() {
                     logger.error { "Live audio decode unsupported: quality=${_uiState.value.currentQuality}" }
-                    failPlayback("音訊解碼失敗，請嘗試切換線路")
+                    failPlayback(str(R.string.live_player_view_model_2))
                 }
 
                 override fun onReady() {
@@ -222,7 +224,7 @@ class LivePlayerViewModel
                     val playInfo = liveRepository.getLivePlayInfo(realRoomId, requestedKey)
                     val line = resolveLine(playInfo, _uiState.value.currentLine)
                     if (line == null) {
-                        failPlayback("取得直播流地址失敗")
+                        failPlayback(str(R.string.live_player_view_model_3))
                         return@launch
                     }
 
@@ -459,7 +461,7 @@ class LivePlayerViewModel
                     val playInfo = liveRepository.getLivePlayInfo(realRoomId, key)
                     val line =
                         resolveLine(playInfo, _uiState.value.currentLine)
-                            ?: error("取得直播流地址失敗")
+                            ?: error(str(R.string.live_player_view_model_3))
                     _uiState.update {
                         // 响应未下发画质时保留既有列表；否则以过滤结果为准，避免残留已判定不可解的 HDR 档
                         val qualities =

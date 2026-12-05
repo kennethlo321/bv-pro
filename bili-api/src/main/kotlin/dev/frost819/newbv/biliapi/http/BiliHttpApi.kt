@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.http
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import bilibili.community.service.dm.v1.DmSegMobileReply
 import bilibili.community.service.dm.v1.DmWebViewReply
 import dev.frost819.newbv.biliapi.entity.SpiData
@@ -389,7 +390,7 @@ object BiliHttpApi {
         val data = parsed["data"]
         if (data is JsonObject && "v_voucher" in data) {
             throw dev.frost819.newbv.biliapi.http.entity.RiskControlException(
-                "觸發風控，請稍後再試或更換API 類型",
+                BiliText[BiliText.Key.RiskControl],
             )
         }
         return json.decodeFromString(rawText)

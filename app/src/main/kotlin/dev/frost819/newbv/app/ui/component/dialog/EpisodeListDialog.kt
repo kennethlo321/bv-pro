@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.dialog
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +40,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabRow
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.core.focus.focusInvertedColors
 import dev.frost819.newbv.core.focus.touchClickable
@@ -120,7 +122,7 @@ fun EpisodeGridButton(onClick: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.Outlined.Apps,
-            contentDescription = "網格列表",
+            contentDescription = str(R.string.common_12),
             modifier =
                 Modifier
                     .padding(4.dp)

@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.repositories
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import bilibili.main.community.reply.v1.ReplyGrpcKt
 import bilibili.main.community.reply.v1.ReplyInfo
 import bilibili.main.community.reply.v1.cursorReq
@@ -166,7 +167,7 @@ class CommentRepository(
                 csrf = authRepository.biliJct.takeIf { preferApiType == ApiType.Web },
                 accessKey = authRepository.accessToken.takeIf { preferApiType == ApiType.App },
             )
-        check(successMessage.first) { successMessage.second.ifBlank { "評論點讚失敗" } }
+        check(successMessage.first) { successMessage.second.ifBlank { BiliText[BiliText.Key.CommentLikeFailed] } }
     }
 
     /**

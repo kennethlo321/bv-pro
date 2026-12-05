@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.repositories
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import dev.frost819.newbv.biliapi.entity.login.Captcha
 import dev.frost819.newbv.biliapi.entity.login.QrLoginData
 import dev.frost819.newbv.biliapi.entity.login.QrLoginResult
@@ -15,7 +16,7 @@ import java.util.UUID
 private const val ACCOUNT_NOT_SUPPORTED = 48007
 
 /** 48007 的用户提示：说明是账号限制。 */
-private const val ACCOUNT_NOT_SUPPORTED_MESSAGE = "目前帳號無法登入"
+private val ACCOUNT_NOT_SUPPORTED_MESSAGE: String get() = BiliText[BiliText.Key.AccountNotSupported]
 
 class LoginRepository {
     /**

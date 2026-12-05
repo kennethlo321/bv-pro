@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.BuildConfig
 import dev.frost819.newbv.bilisubtitle.entity.SubtitleItem
 import dev.frost819.newbv.core.theme.BVTheme

@@ -24,6 +24,6 @@ object ToastUtils {
         context: Context,
         message: String,
     ) {
-        Toast.makeText(context, ChineseScript.convert(message), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 }

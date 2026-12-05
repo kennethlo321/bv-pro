@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.pgc
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,12 +61,12 @@ enum class PgcTabItem(
     val pgcType: PgcType,
     override val displayName: String,
 ) : TopNavItem {
-    Anime(PgcType.Anime, "番劇"),
-    GuoChuang(PgcType.GuoChuang, "國創"),
-    Movie(PgcType.Movie, "電影"),
-    Documentary(PgcType.Documentary, "紀錄片"),
-    Tv(PgcType.Tv, "電視劇"),
-    Variety(PgcType.Variety, "綜藝"),
+    Anime(PgcType.Anime, str(R.string.common_34)),
+    GuoChuang(PgcType.GuoChuang, str(R.string.pgc_content_1)),
+    Movie(PgcType.Movie, str(R.string.pgc_content_2)),
+    Documentary(PgcType.Documentary, str(R.string.pgc_content_3)),
+    Tv(PgcType.Tv, str(R.string.pgc_content_4)),
+    Variety(PgcType.Variety, str(R.string.pgc_content_5)),
 }
 
 /**

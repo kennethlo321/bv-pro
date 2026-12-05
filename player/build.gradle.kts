@@ -51,6 +51,7 @@ android {
 
 dependencies {
     implementation(project(":bili-api"))
+    implementation(project(":core"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

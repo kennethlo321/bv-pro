@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
@@ -8,7 +10,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.m3.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -238,14 +240,14 @@ fun VideoPlayerController(
         status: String? = null,
     ) {
         val name = PlayerCustomShortcutCatalog.getActionDisplayName(action)
-        val tip = if (status != null) "$name：$status" else name
+        val tip = if (status != null) str(R.string.video_player_controller_1, name, status) else name
         onShowShortcutTip(tip)
     }
 
     fun executeCustomShortcut(action: PlayerCustomShortcutAction) {
         // PGC 默认走详情页且无 UP/相关视频，对应的路由类快捷键直接禁用并提示
         if (isPgc && action in pgcUnsupportedShortcutActions) {
-            showShortcutTip(action, "番劇不支援")
+            showShortcutTip(action, str(R.string.video_player_controller_2))
             return
         }
         var status: String? = null
@@ -259,21 +261,21 @@ fun VideoPlayerController(
             PlayerCustomShortcutAction.OpenComments -> onShowComments()
             PlayerCustomShortcutAction.OpenInteraction -> onShowInteraction()
             PlayerCustomShortcutAction.ToggleLoop -> {
-                status = if (!isLooping) "開" else "關"
+                status = if (!isLooping) str(R.string.video_player_controller_3) else str(R.string.video_player_controller_4)
                 onToggleLoop()
             }
             PlayerCustomShortcutAction.ToggleDanmaku -> {
-                status = if (uiState.danmakuState.enabledTypes.isEmpty()) "開" else "關"
+                status = if (uiState.danmakuState.enabledTypes.isEmpty()) str(R.string.video_player_controller_3) else str(R.string.video_player_controller_4)
                 onToggleDanmaku()
             }
             PlayerCustomShortcutAction.ToggleSubtitle -> {
-                status = if (uiState.subtitleId == -1L) "開" else "關"
+                status = if (uiState.subtitleId == -1L) str(R.string.video_player_controller_3) else str(R.string.video_player_controller_4)
                 onToggleSubtitle()
             }
             PlayerCustomShortcutAction.TogglePersistentBottomProgress -> {
                 showPersistentSeek = !showPersistentSeek
                 Prefs.showPersistentSeek = showPersistentSeek
-                status = if (showPersistentSeek) "開" else "關"
+                status = if (showPersistentSeek) str(R.string.video_player_controller_3) else str(R.string.video_player_controller_4)
             }
 
             is PlayerCustomShortcutAction.TogglePlaybackSpeed -> {
@@ -284,7 +286,7 @@ fun VideoPlayerController(
 
             is PlayerCustomShortcutAction.ToggleDanmakuMask -> {
                 val newMaskEnabled = !uiState.danmakuState.maskEnabled
-                status = if (newMaskEnabled) "開" else "關"
+                status = if (newMaskEnabled) str(R.string.video_player_controller_3) else str(R.string.video_player_controller_4)
                 onDanmakuSettingChange(
                     DanmakuSettingAction.SetMaskEnabled(newMaskEnabled),
                 )

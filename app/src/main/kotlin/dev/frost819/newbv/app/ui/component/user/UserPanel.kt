@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component.user
 
+import dev.frost819.newbv.core.l10n.str
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.R
 import dev.frost819.newbv.app.data.AccountUiState
@@ -150,7 +151,7 @@ private fun UserPanelContent(
                     Text(
                         text =
                             stringResource(R.string.user_panel_incognito) +
-                                if (uiState.incognitoMode) "：開" else "：關",
+                                if (uiState.incognitoMode) str(R.string.user_panel_1) else str(R.string.user_panel_2),
                     )
                 }
                 Button(
@@ -164,7 +165,7 @@ private fun UserPanelContent(
                         onClick = onGoFollowList,
                         modifier = Modifier.touchClickable(onClick = onGoFollowList),
                     ) {
-                        Text(text = "關注列表")
+                        Text(text = str(R.string.user_panel_3))
                     }
                 }
             }

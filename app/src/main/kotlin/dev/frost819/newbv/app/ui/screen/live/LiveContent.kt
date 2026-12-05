@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.live
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +49,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
@@ -131,7 +133,7 @@ fun LiveContent(
         if (state.followLoading) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "載入中…",
+                    text = str(R.string.live_content_1),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -139,7 +141,7 @@ fun LiveContent(
         } else if (state.followError) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "載入失敗",
+                    text = str(R.string.common_11),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -147,7 +149,7 @@ fun LiveContent(
         } else if (state.followItems.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "暫無關注的直播",
+                    text = str(R.string.live_content_2),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -193,7 +195,7 @@ fun LiveContent(
         // ── Section 3: 推荐直播标题 ──
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
-                text = "推薦直播",
+                text = str(R.string.live_content_3),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -248,7 +250,7 @@ private fun FollowHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "我的關注",
+            text = str(R.string.common_33),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -272,7 +274,7 @@ private fun FollowHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "更多",
+                    text = str(R.string.live_content_4),
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Spacer(Modifier.width(2.dp))
@@ -299,7 +301,7 @@ private fun AreaSection(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "推薦分區",
+            text = str(R.string.live_content_5),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 2.dp), // 标题稍微往右缩进对齐

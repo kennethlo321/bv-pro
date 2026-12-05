@@ -36,7 +36,7 @@ import androidx.compose.runtime.setValue
 import dev.frost819.newbv.app.ui.component.GLASS_SELECTED
 import dev.frost819.newbv.app.ui.component.GlassGeometry
 import dev.frost819.newbv.app.ui.component.glassFocusSource
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**

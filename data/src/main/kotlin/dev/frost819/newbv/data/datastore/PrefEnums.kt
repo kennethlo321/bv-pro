@@ -260,7 +260,7 @@ enum class PersonalTopNavItem {
 }
 
 /**
- * 界面语言：繁体中文或简体中文（简体由繁体逐字转换，见 app 的 ChineseScript）。
+ * 界面语言：繁体中文或简体中文（字符串资源分 values 与 values-zh-rTW，见 core 的 L10n）。
  *
  * 通过 ordinal 持久化，反序列化时越界回退到 [Traditional]。
  */

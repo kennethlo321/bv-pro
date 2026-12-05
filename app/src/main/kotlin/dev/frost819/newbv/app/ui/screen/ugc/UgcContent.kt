@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.ugc
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,21 +62,21 @@ enum class UgcTabItem(
     val ugcTypeV2: UgcTypeV2,
     override val displayName: String,
 ) : TopNavItem {
-    Douga(UgcTypeV2.Douga, "動畫"),
-    Game(UgcTypeV2.Game, "遊戲"),
-    Kichiku(UgcTypeV2.Kichiku, "鬼畜"),
-    Music(UgcTypeV2.Music, "音樂"),
-    Dance(UgcTypeV2.Dance, "舞蹈"),
-    Cinephile(UgcTypeV2.Cinephile, "影視"),
-    Ent(UgcTypeV2.Ent, "娛樂"),
-    Knowledge(UgcTypeV2.Knowledge, "知識"),
-    Tech(UgcTypeV2.Tech, "科技數碼"),
-    Information(UgcTypeV2.Information, "資訊"),
-    Food(UgcTypeV2.Food, "美食"),
-    Car(UgcTypeV2.Car, "汽車"),
-    Fashion(UgcTypeV2.Fashion, "時尚美妝"),
-    Sports(UgcTypeV2.Sports, "體育運動"),
-    Animal(UgcTypeV2.Animal, "動物"),
+    Douga(UgcTypeV2.Douga, str(R.string.ugc_content_1)),
+    Game(UgcTypeV2.Game, str(R.string.ugc_content_2)),
+    Kichiku(UgcTypeV2.Kichiku, str(R.string.ugc_content_3)),
+    Music(UgcTypeV2.Music, str(R.string.ugc_content_4)),
+    Dance(UgcTypeV2.Dance, str(R.string.ugc_content_5)),
+    Cinephile(UgcTypeV2.Cinephile, str(R.string.common_35)),
+    Ent(UgcTypeV2.Ent, str(R.string.ugc_content_6)),
+    Knowledge(UgcTypeV2.Knowledge, str(R.string.ugc_content_7)),
+    Tech(UgcTypeV2.Tech, str(R.string.ugc_content_8)),
+    Information(UgcTypeV2.Information, str(R.string.ugc_content_9)),
+    Food(UgcTypeV2.Food, str(R.string.ugc_content_10)),
+    Car(UgcTypeV2.Car, str(R.string.ugc_content_11)),
+    Fashion(UgcTypeV2.Fashion, str(R.string.ugc_content_12)),
+    Sports(UgcTypeV2.Sports, str(R.string.ugc_content_13)),
+    Animal(UgcTypeV2.Animal, str(R.string.ugc_content_14)),
 }
 
 /**

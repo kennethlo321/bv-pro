@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import dev.frost819.newbv.data.datastore.HomeTopNavItem
 
 /**
@@ -15,8 +17,8 @@ data class HomeTabItem(
 ) : TopNavItem {
     override val displayName: String =
         when (item) {
-            HomeTopNavItem.Dynamics -> "關注"
-            HomeTopNavItem.Recommend -> "推薦"
-            HomeTopNavItem.Popular -> "熱門"
+            HomeTopNavItem.Dynamics -> str(R.string.common_3)
+            HomeTopNavItem.Recommend -> str(R.string.common_4)
+            HomeTopNavItem.Popular -> str(R.string.common_5)
         }
 }

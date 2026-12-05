@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.detail
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -68,7 +70,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SuggestionChip
 import androidx.tv.material3.SuggestionChipDefaults
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
@@ -142,7 +144,7 @@ internal fun VideoPartRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "選集",
+                text = str(R.string.video_detail_rows_1),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -155,7 +157,7 @@ internal fun VideoPartRow(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Apps,
-                        contentDescription = "網格列表",
+                        contentDescription = str(R.string.common_12),
                         modifier =
                             Modifier
                                 .padding(4.dp)
@@ -179,11 +181,11 @@ internal fun VideoPartRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.History,
-                                contentDescription = "歷史",
+                                contentDescription = str(R.string.common_7),
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
-                                text = "上次看到 P${lastPage.index}",
+                                text = str(R.string.video_detail_rows_2, lastPage.index),
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         }
@@ -272,7 +274,7 @@ internal fun VideoUgcSeasonRow(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Apps,
-                        contentDescription = "網格列表",
+                        contentDescription = str(R.string.common_12),
                         modifier =
                             Modifier
                                 .padding(4.dp)
@@ -326,7 +328,7 @@ internal fun RelatedVideoRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "相關影片",
+            text = str(R.string.common_16),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 50.dp),

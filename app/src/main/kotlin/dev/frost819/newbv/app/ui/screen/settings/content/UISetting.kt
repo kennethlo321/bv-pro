@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,20 +38,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.settings.OptionDialog
 import dev.frost819.newbv.app.ui.component.settings.SettingListItem
 import dev.frost819.newbv.app.ui.component.settings.SettingSwitchListItem
 import dev.frost819.newbv.app.ui.component.settings.displayName
 import dev.frost819.newbv.app.ui.screen.main.displayName
 import dev.frost819.newbv.app.ui.screen.settings.SettingsMenuNavItem
-import dev.frost819.newbv.app.util.ChineseScript
+import dev.frost819.newbv.app.util.restartApp
 import dev.frost819.newbv.data.datastore.AppLanguage
 import dev.frost819.newbv.data.datastore.HomeTopNavItem
 import dev.frost819.newbv.data.datastore.LeftNaviItem
 import dev.frost819.newbv.data.datastore.PersonalTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * 界面设置页。
@@ -58,6 +62,7 @@ import kotlin.math.roundToInt
 @Composable
 fun UISetting(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var showDensityDialog by remember { mutableStateOf(false) }
     var dialogDensity by remember { mutableFloatStateOf(Prefs.density) }
@@ -87,39 +92,36 @@ fun UISetting(modifier: Modifier = Modifier) {
             ) {
                 item {
                     SettingListItem(
-                        title = "啟動頁",
-                        supportText = "目前：${selectedLeftNavItem.displayName}",
+                        title = str(R.string.u_i_setting_1),
+                        supportText = str(R.string.u_i_setting_2, selectedLeftNavItem.displayName),
                         onClick = { showStartupPageDialog = true },
                     )
                 }
                 item {
                     SettingListItem(
-                        title = "首頁置頂 Tab",
-                        supportText = "目前：${selectedFirstHomeTopNavItem.displayName}",
+                        title = str(R.string.u_i_setting_3),
+                        supportText = str(R.string.u_i_setting_4, selectedFirstHomeTopNavItem.displayName),
                         onClick = { showHomepageDialog = true },
                     )
                 }
                 item {
                     SettingListItem(
-                        title = "個人頁置頂 Tab",
-                        supportText = "目前：${selectedFirstPersonalTopNavItem.displayName}",
+                        title = str(R.string.u_i_setting_5),
+                        supportText = str(R.string.u_i_setting_6, selectedFirstPersonalTopNavItem.displayName),
                         onClick = { showPersonalPageDialog = true },
                     )
                 }
-                // 繁轉簡靠系統 ICU（Android 10+），唔支援嘅機就唔顯示
-                if (ChineseScript.isSupported) {
-                    item {
-                        SettingListItem(
-                            title = "語言",
-                            supportText = "目前：${selectedLanguage.displayName}",
-                            onClick = { showLanguageDialog = true },
-                        )
-                    }
+                item {
+                    SettingListItem(
+                        title = str(R.string.u_i_setting_7),
+                        supportText = str(R.string.u_i_setting_8, selectedLanguage.displayName),
+                        onClick = { showLanguageDialog = true },
+                    )
                 }
                 item {
                     SettingSwitchListItem(
-                        title = "顯示影片詳情",
-                        supportText = "點擊卡片時先進入詳情頁而非直接播放",
+                        title = str(R.string.u_i_setting_9),
+                        supportText = str(R.string.u_i_setting_10),
                         checked = showVideoInfo,
                         onCheckedChange = {
                             showVideoInfo = it
@@ -129,8 +131,8 @@ fun UISetting(modifier: Modifier = Modifier) {
                 }
                 item {
                     SettingSwitchListItem(
-                        title = "常顯進度條",
-                        supportText = "播放器底部常駐迷你進度條",
+                        title = str(R.string.u_i_setting_11),
+                        supportText = str(R.string.u_i_setting_12),
                         checked = showPersistentSeek,
                         onCheckedChange = {
                             showPersistentSeek = it
@@ -140,8 +142,8 @@ fun UISetting(modifier: Modifier = Modifier) {
                 }
                 item {
                     SettingListItem(
-                        title = "介面縮放",
-                        supportText = "目前：$density",
+                        title = str(R.string.u_i_setting_13),
+                        supportText = str(R.string.u_i_setting_14, density),
                         onClick = {
                             dialogDensity = density
                             showDensityDialog = true
@@ -210,8 +212,14 @@ fun UISetting(modifier: Modifier = Modifier) {
             selectedOption = selectedLanguage,
             onDismiss = { showLanguageDialog = false },
             onSelect = {
-                Prefs.appLanguage = it
-                selectedLanguage = it
+                if (it != selectedLanguage) {
+                    selectedLanguage = it
+                    // 介面文字喺啟動時按語言載入，存好之後重新啟動 app
+                    scope.launch {
+                        Prefs.saveAppLanguage(it)
+                        context.restartApp()
+                    }
+                }
             },
             getDisplayName = { it.displayName },
         )
@@ -245,7 +253,7 @@ private fun UIDensityDialog(
         AlertDialog(
             modifier = modifier,
             onDismissRequest = { onHideDialog() },
-            title = { Text(text = "介面縮放") },
+            title = { Text(text = str(R.string.u_i_setting_13)) },
             text = {
                 Column(
                     modifier =
@@ -281,7 +289,7 @@ private fun UIDensityDialog(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(imageVector = Icons.Rounded.ArrowDropUp, contentDescription = "增加")
+                        Icon(imageVector = Icons.Rounded.ArrowDropUp, contentDescription = str(R.string.common_25))
                     }
                     Text(text = "$density")
                     Box(
@@ -293,7 +301,7 @@ private fun UIDensityDialog(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = "減少")
+                        Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = str(R.string.common_26))
                     }
                 }
             },

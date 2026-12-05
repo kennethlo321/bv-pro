@@ -1,5 +1,8 @@
 package dev.frost819.newbv.app.ui.component.livecard
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
+
 /**
  * 直播卡片数据。
  *
@@ -31,7 +34,7 @@ data class LiveRoomCardData(
 
 fun formatOnlineCount(online: Int): String =
     when {
-        online >= 10_000_000 -> String.format("%.1f億", online / 10_000_000.0)
-        online >= 10_000 -> String.format("%.1f萬", online / 10_000.0)
+        online >= 10_000_000 -> String.format(str(R.string.live_room_card_data_1), online / 10_000_000.0)
+        online >= 10_000 -> String.format(str(R.string.live_room_card_data_2), online / 10_000.0)
         else -> online.toString()
     }

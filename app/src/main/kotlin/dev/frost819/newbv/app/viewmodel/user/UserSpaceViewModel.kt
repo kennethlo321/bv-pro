@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.user
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -145,7 +147,7 @@ class UserSpaceViewModel
                         _uiState.update { it.copy(followLoading = false) }
                         _uiEffect.emit(
                             UserSpaceUiEffect.ShowToast(
-                                "${if (wasFollowing) "取消關注" else "關注"}失敗",
+                                str(R.string.user_space_view_model_1, if (wasFollowing) str(R.string.unfollow) else str(R.string.common_3)),
                             ),
                         )
                     }
@@ -157,7 +159,7 @@ class UserSpaceViewModel
                     _uiState.update { it.copy(followLoading = false) }
                     _uiEffect.emit(
                         UserSpaceUiEffect.ShowToast(
-                            "${if (wasFollowing) "取消關注" else "關注"}失敗：${error.message ?: "未知錯誤"}",
+                            str(R.string.user_space_view_model_2, if (wasFollowing) str(R.string.unfollow) else str(R.string.common_3), error.message ?: str(R.string.unknown_error)),
                         ),
                     )
                 }

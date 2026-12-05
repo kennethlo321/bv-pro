@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -537,7 +539,7 @@ class PlayerViewModel
                 }.onFailure { error ->
                     if (error is CancellationException && error !is TimeoutCancellationException) throw error
                     logger.error(error) { "Failed to toggle video like: aid=$aid" }
-                    _uiEffect.emit(PlayerUiEffect.ShowToast("點讚失敗：${error.message ?: "未知錯誤"}"))
+                    _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.common_41, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }
@@ -555,7 +557,7 @@ class PlayerViewModel
                 }.onFailure { error ->
                     if (error is CancellationException && error !is TimeoutCancellationException) throw error
                     logger.error(error) { "Failed to send video coin: aid=$aid" }
-                    _uiEffect.emit(PlayerUiEffect.ShowToast("投幣失敗：${error.message ?: "未知錯誤"}"))
+                    _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.common_42, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }
@@ -572,7 +574,7 @@ class PlayerViewModel
                     withTimeout(PLAYER_ACTION_TIMEOUT_MS) {
                         val folders =
                             favoriteRepository.getAllFavoriteFolderMetadataList(
-                                mid = authRepository.mid ?: error("未登入"),
+                                mid = authRepository.mid ?: error(str(R.string.player_view_model_1)),
                                 rid = aid,
                                 preferApiType = getApiType(),
                             )
@@ -599,7 +601,7 @@ class PlayerViewModel
                 }.onFailure { error ->
                     if (error is CancellationException && error !is TimeoutCancellationException) throw error
                     logger.error(error) { "Failed to toggle video favorite: aid=$aid" }
-                    _uiEffect.emit(PlayerUiEffect.ShowToast("收藏失敗：${error.message ?: "未知錯誤"}"))
+                    _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.common_43, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }
@@ -626,11 +628,11 @@ class PlayerViewModel
                             favorited = result.fav,
                         )
                     }
-                    _uiEffect.emit(PlayerUiEffect.ShowToast("一鍵三連"))
+                    _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.common_44)))
                 }.onFailure { error ->
                     if (error is CancellationException && error !is TimeoutCancellationException) throw error
                     logger.error(error) { "Failed to send one-click triple action: aid=$aid" }
-                    _uiEffect.emit(PlayerUiEffect.ShowToast("一鍵三連失敗：${error.message ?: "未知錯誤"}"))
+                    _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.common_45, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }
@@ -655,7 +657,7 @@ class PlayerViewModel
             if (target != null) {
                 playNextTarget(target)
             } else {
-                showShortcutTip("沒有下一集")
+                showShortcutTip(str(R.string.player_view_model_2))
             }
         }
 
@@ -666,7 +668,7 @@ class PlayerViewModel
             if (target != null) {
                 playNextTarget(target)
             } else {
-                showShortcutTip("沒有上一集")
+                showShortcutTip(str(R.string.player_view_model_3))
             }
         }
 
@@ -918,7 +920,7 @@ class PlayerViewModel
                     val mediaUrls = resolveMediaUrls(new.qualityId, new.videoCodec, new.audio)
                     if (mediaUrls == null) {
                         player.pause()
-                        failPlayback("影片源解析失敗，請稍後重試")
+                        failPlayback(str(R.string.player_view_model_4))
                         return@launch
                     }
                     replayMedia(mediaUrls, player.currentPosition)
@@ -974,22 +976,22 @@ class PlayerViewModel
 
             val next = nextDecodeCandidate(current)
             if (next == null) {
-                failPlayback("解碼器不支援該影片")
+                failPlayback(str(R.string.player_view_model_5))
                 return
             }
 
             val qualityName = Resolution.fromCode(next.quality).displayName
             val codecName = next.codec.displayName
-            _uiEffect.emit(PlayerUiEffect.ShowToast("目前編碼不受支援，正在回退到 $qualityName · $codecName"))
+            _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.player_view_model_6, qualityName, codecName)))
 
             val urls = resolveMediaUrls(next.quality, next.codec, current.audio)
             val player =
                 videoPlayer ?: run {
-                    failPlayback("播放器未初始化")
+                    failPlayback(str(R.string.player_view_model_7))
                     return
                 }
             if (urls == null) {
-                failPlayback("影片源解析失敗")
+                failPlayback(str(R.string.player_view_model_8))
                 return
             }
 
@@ -1020,21 +1022,21 @@ class PlayerViewModel
 
             val next =
                 nextAudioCandidate(current.audio) ?: run {
-                    failPlayback("音訊解碼失敗，請在播放器選單中切換音軌")
+                    failPlayback(str(R.string.player_view_model_9))
                     return
                 }
             val player =
                 videoPlayer ?: run {
-                    failPlayback("播放器未初始化")
+                    failPlayback(str(R.string.player_view_model_7))
                     return
                 }
             val urls = resolveMediaUrls(current.qualityId, current.videoCodec, next)
             if (urls == null) {
-                failPlayback("影片源解析失敗")
+                failPlayback(str(R.string.player_view_model_8))
                 return
             }
 
-            _uiEffect.emit(PlayerUiEffect.ShowToast("目前音軌解碼失敗，已切換到 ${next.displayName}"))
+            _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.player_view_model_10, next.displayName)))
             val position = player.currentPosition
             _uiState.update {
                 it.copy(
@@ -1150,7 +1152,7 @@ class PlayerViewModel
         ): MediaUrls {
             val config = loadPlaybackConfig(aid, cid, epid)
             return resolveMediaUrls(config.qn, config.codec, config.audio)
-                ?: throw IllegalStateException("影片源解析失敗")
+                ?: throw IllegalStateException(str(R.string.player_view_model_8))
         }
 
         private suspend fun loadPlaybackConfig(
@@ -1600,7 +1602,7 @@ class PlayerViewModel
             val position = player.currentPosition
             logger.info { "CDN fallback #$nextIndex -> $videoUrl" }
             viewModelScope.launch {
-                _uiEffect.emit(PlayerUiEffect.ShowToast("目前播放線路異常，已切換到備用線路"))
+                _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.player_view_model_11)))
             }
             replayMedia(MediaUrls(videoUrl = videoUrl, audioUrl = audioUrl), position)
             return true
@@ -1616,7 +1618,7 @@ class PlayerViewModel
             playUrlRefreshed = false
             sameLineRetried = false
             cdnFallbackIndex = 0
-            refreshPlayUrl(java.io.IOException("manual retry"), notice = "正在重試…")
+            refreshPlayUrl(java.io.IOException("manual retry"), notice = str(R.string.player_view_model_12))
         }
 
         /**
@@ -1627,7 +1629,7 @@ class PlayerViewModel
          */
         private fun refreshPlayUrl(
             error: Exception,
-            notice: String = "播放地址已失效，正在重新取得",
+            notice: String = str(R.string.player_view_model_13),
         ): Boolean {
             if (playUrlRefreshed) return false
             val player = videoPlayer ?: return false
@@ -1816,5 +1818,5 @@ internal fun decodeFallbackNotice(
             if (qualityDowngraded) add(Resolution.fromCode(selected.quality).displayName)
             if (codecDowngraded) add(selected.codec.displayName)
         }
-    return "目前裝置不支援 ${unsupported.joinToString(" · ")}，已切換到 ${actual.joinToString(" · ")}"
+    return str(R.string.player_view_model_14, unsupported.joinToString(" · "), actual.joinToString(" · "))
 }

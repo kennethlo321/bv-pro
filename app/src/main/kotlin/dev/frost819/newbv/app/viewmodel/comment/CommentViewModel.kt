@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.comment
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,10 +42,10 @@ enum class CommentSort(
     val displayName: String,
 ) {
     /** 按热度排序。 */
-    Hot(1, "熱門"),
+    Hot(1, str(R.string.common_5)),
 
     /** 按发布时间排序。 */
-    Latest(0, "最新"),
+    Latest(0, str(R.string.comment_view_model_1)),
 }
 
 /**
@@ -387,7 +389,7 @@ class CommentViewModel
                 } catch (error: Throwable) {
                     rethrowCancellation(error)
                     logger.error(error) { "Failed to toggle comment like: rpid=$rpid" }
-                    _uiEffect.emit(CommentUiEffect.ShowToast("評論點讚失敗：${error.message ?: "未知錯誤"}"))
+                    _uiEffect.emit(CommentUiEffect.ShowToast(str(R.string.comment_view_model_2, error.message ?: str(R.string.unknown_error))))
                 } finally {
                     _uiState.update { it.copy(likingIds = it.likingIds - rpid) }
                 }

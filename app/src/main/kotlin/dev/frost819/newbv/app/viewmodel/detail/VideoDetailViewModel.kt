@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.detail
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -219,7 +221,7 @@ class VideoDetailViewModel
                     _uiState.update {
                         it.copy(
                             error = true,
-                            errorTip = error.localizedMessage ?: "載入失敗",
+                            errorTip = error.localizedMessage ?: str(R.string.common_11),
                         )
                     }
                 }
@@ -284,7 +286,7 @@ class VideoDetailViewModel
                     logger.error(error) { "Failed to toggle follow" }
                     _uiEffect.emit(
                         VideoDetailUiEffect.ShowToast(
-                            "${if (isFollowing) "取消關注" else "關注"}失敗：${error.message ?: "未知錯誤"}",
+                            str(R.string.video_detail_view_model_1, if (isFollowing) str(R.string.unfollow) else str(R.string.common_3), error.message ?: str(R.string.unknown_error)),
                         ),
                     )
                 }
@@ -312,7 +314,7 @@ class VideoDetailViewModel
                 }.onFailure { error ->
                     logger.error(error) { "Failed to toggle like" }
                     _uiEffect.emit(
-                        VideoDetailUiEffect.ShowToast("點讚失敗：${error.message ?: "未知錯誤"}"),
+                        VideoDetailUiEffect.ShowToast(str(R.string.common_41, error.message ?: str(R.string.unknown_error))),
                     )
                 }
             }
@@ -341,7 +343,7 @@ class VideoDetailViewModel
                 }.onFailure { error ->
                     logger.error(error) { "Failed to send coin" }
                     _uiEffect.emit(
-                        VideoDetailUiEffect.ShowToast("投幣失敗：${error.message ?: "未知錯誤"}"),
+                        VideoDetailUiEffect.ShowToast(str(R.string.common_42, error.message ?: str(R.string.unknown_error))),
                     )
                 }
             }
@@ -373,7 +375,7 @@ class VideoDetailViewModel
                 }.onFailure { error ->
                     logger.error(error) { "Failed to update favorite" }
                     _uiEffect.emit(
-                        VideoDetailUiEffect.ShowToast("收藏失敗：${error.message ?: "未知錯誤"}"),
+                        VideoDetailUiEffect.ShowToast(str(R.string.common_43, error.message ?: str(R.string.unknown_error))),
                     )
                 }
             }
@@ -404,7 +406,7 @@ class VideoDetailViewModel
                 } else {
                     viewModelScope.launch {
                         _uiEffect.emit(
-                            VideoDetailUiEffect.ShowToast("未找到預設收藏夾"),
+                            VideoDetailUiEffect.ShowToast(str(R.string.video_detail_view_model_2)),
                         )
                     }
                 }
@@ -446,12 +448,12 @@ class VideoDetailViewModel
                             coined = data.coin,
                             favorited = data.fav,
                         )
-                        _uiEffect.emit(VideoDetailUiEffect.ShowToast("一鍵三連"))
+                        _uiEffect.emit(VideoDetailUiEffect.ShowToast(str(R.string.common_44)))
                     }
                 }.onFailure { error ->
                     logger.error(error) { "Failed to one-click triple action" }
                     _uiEffect.emit(
-                        VideoDetailUiEffect.ShowToast("一鍵三連失敗：${error.message ?: "未知錯誤"}"),
+                        VideoDetailUiEffect.ShowToast(str(R.string.common_45, error.message ?: str(R.string.unknown_error))),
                     )
                 }
             }

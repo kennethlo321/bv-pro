@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.personal
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -192,13 +194,13 @@ class PersonalViewModel
                         preferApiType = prefApiType(),
                     )
                     toViewItems.removeAll { it.oid == aid }
-                    _effect.emit(PersonalUiEffect.ShowToast("已移除稍後再看"))
+                    _effect.emit(PersonalUiEffect.ShowToast(str(R.string.common_39)))
                 }.onFailure { error ->
                     if (error is CancellationException && error !is TimeoutCancellationException) {
                         throw error
                     }
                     logger.error(error) { "Failed to delete toview $aid" }
-                    _effect.emit(PersonalUiEffect.ShowToast("移除失敗：${error.message ?: "未知錯誤"}"))
+                    _effect.emit(PersonalUiEffect.ShowToast(str(R.string.common_40, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }

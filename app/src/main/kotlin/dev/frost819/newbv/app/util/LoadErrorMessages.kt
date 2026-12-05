@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.util
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import dev.frost819.newbv.biliapi.http.entity.RiskControlException
 import java.io.IOException
 
@@ -15,9 +17,9 @@ private const val MAX_CAUSE_DEPTH = 8
  */
 fun Throwable.toPlaybackLoadErrorMessage(): String =
     when {
-        hasCause<RiskControlException>() -> "觸發風控限制，請稍後再試"
-        hasCause<IOException>() -> "網路異常，請檢查網路後重試"
-        else -> "影片源載入失敗，請稍後重試"
+        hasCause<RiskControlException>() -> str(R.string.load_error_messages_1)
+        hasCause<IOException>() -> str(R.string.load_error_messages_2)
+        else -> str(R.string.load_error_messages_3)
     }
 
 /** 自身或原因链中是否存在指定类型的异常（还原被包装过的底层原因）。 */

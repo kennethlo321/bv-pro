@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.settings
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import dev.frost819.newbv.biliapi.entity.IpFamilyPreference
 import dev.frost819.newbv.data.datastore.ActionAfterPlay
 import dev.frost819.newbv.data.datastore.ApiType
@@ -65,10 +67,10 @@ val PlaySpeed.displayName: String
 val ActionAfterPlay.displayName: String
     get() =
         when (this) {
-            ActionAfterPlay.Pause -> "暫停"
-            ActionAfterPlay.PlayNext -> "播放下一集"
-            ActionAfterPlay.Exit -> "退出播放器"
-            ActionAfterPlay.PlayRelated -> "播放首個相關影片"
+            ActionAfterPlay.Pause -> str(R.string.enum_display_names_1)
+            ActionAfterPlay.PlayNext -> str(R.string.common_1)
+            ActionAfterPlay.Exit -> str(R.string.enum_display_names_2)
+            ActionAfterPlay.PlayRelated -> str(R.string.enum_display_names_3)
         }
 
 /** 接口类型显示名称。 */
@@ -83,35 +85,35 @@ val ApiType.displayName: String
 val IpFamilyPreference.displayName: String
     get() =
         when (this) {
-            IpFamilyPreference.Auto -> "自動（系統順序）"
-            IpFamilyPreference.PreferIpv4 -> "IPv4 優先"
-            IpFamilyPreference.PreferIpv6 -> "IPv6 優先"
-            IpFamilyPreference.Ipv4Only -> "僅 IPv4"
+            IpFamilyPreference.Auto -> str(R.string.enum_display_names_4)
+            IpFamilyPreference.PreferIpv4 -> str(R.string.enum_display_names_5)
+            IpFamilyPreference.PreferIpv6 -> str(R.string.enum_display_names_6)
+            IpFamilyPreference.Ipv4Only -> str(R.string.enum_display_names_7)
         }
 
 /** 介面語言顯示名稱。 */
 val AppLanguage.displayName: String
     get() =
         when (this) {
-            AppLanguage.Traditional -> "繁體中文"
-            AppLanguage.Simplified -> "简体中文"
+            AppLanguage.Traditional -> str(R.string.language_traditional)
+            AppLanguage.Simplified -> str(R.string.language_simplified)
         }
 
 /** 首页 Tab 显示名称。 */
 val HomeTopNavItem.displayName: String
     get() =
         when (this) {
-            HomeTopNavItem.Dynamics -> "關注"
-            HomeTopNavItem.Recommend -> "推薦"
-            HomeTopNavItem.Popular -> "熱門"
+            HomeTopNavItem.Dynamics -> str(R.string.common_3)
+            HomeTopNavItem.Recommend -> str(R.string.common_4)
+            HomeTopNavItem.Popular -> str(R.string.common_5)
         }
 
 /** 个人页 Tab 显示名称。 */
 val PersonalTopNavItem.displayName: String
     get() =
         when (this) {
-            PersonalTopNavItem.ToView -> "稍後再看"
-            PersonalTopNavItem.History -> "歷史"
-            PersonalTopNavItem.Favorite -> "收藏"
-            PersonalTopNavItem.FollowingSeason -> "追番"
+            PersonalTopNavItem.ToView -> str(R.string.common_6)
+            PersonalTopNavItem.History -> str(R.string.common_7)
+            PersonalTopNavItem.Favorite -> str(R.string.common_8)
+            PersonalTopNavItem.FollowingSeason -> str(R.string.common_9)
         }

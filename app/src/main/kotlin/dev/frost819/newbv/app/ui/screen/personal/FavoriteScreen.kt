@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.personal
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,8 +69,8 @@ fun FavoriteScreen(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            dev.frost819.newbv.app.ui.text.Text(
-                text = "沒有收藏夾",
+            androidx.tv.material3.Text(
+                text = str(R.string.favorite_screen_1),
                 color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -113,7 +115,7 @@ fun FavoriteScreen(
                         selected = state.currentFolderId == folder.id,
                         idleContainerColor = androidx.tv.material3.MaterialTheme.colorScheme.surface,
                     ) {
-                        dev.frost819.newbv.app.ui.text.Text(
+                        androidx.tv.material3.Text(
                             text = "${folder.title} (${folder.mediaCount})",
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             style = androidx.tv.material3.MaterialTheme.typography.labelLarge,

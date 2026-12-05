@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import dev.frost819.newbv.app.ui.component.GlassListItem as ListItem
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.util.CodecInfoData
 import dev.frost819.newbv.app.util.CodecMedia
 import dev.frost819.newbv.app.util.CodecMode
@@ -80,7 +82,7 @@ fun MediaCodecScreen(
                 decoderList.addAll(list)
                 currentCodecInfoData = list.firstOrNull()
             }.onFailure { error ->
-                loadError = "讀取編解碼器資訊失敗：${error.message ?: "未知錯誤"}"
+                loadError = str(R.string.media_codec_screen_1, error.message ?: str(R.string.unknown_error))
             }
     }
 
@@ -92,7 +94,7 @@ fun MediaCodecScreen(
             Box(
                 modifier = Modifier.padding(start = 48.dp, top = 24.dp, bottom = 8.dp, end = 48.dp),
             ) {
-                Text(text = "編解碼資訊", fontSize = 24.sp)
+                Text(text = str(R.string.common_38), fontSize = 24.sp)
             }
         },
     ) { innerPadding -> dev.frost819.newbv.app.ui.component.GlassHighlightBox(Modifier.fillMaxSize()) {
@@ -225,36 +227,36 @@ private fun MediaCodecDetails(
         ) {
             item {
                 MediaCodecDetailItem(
-                    title = "硬/軟解",
+                    title = str(R.string.media_codec_screen_2),
                     text =
                         when (currentCodecInfoData.mode) {
-                            CodecMode.Hardware -> "硬體解碼"
-                            CodecMode.Software -> "軟體解碼"
+                            CodecMode.Hardware -> str(R.string.media_codec_screen_3)
+                            CodecMode.Software -> str(R.string.media_codec_screen_4)
                         },
                 )
             }
             item {
                 MediaCodecDetailItem(
-                    title = "最大並發實例",
+                    title = str(R.string.media_codec_screen_5),
                     text = currentCodecInfoData.maxSupportedInstances?.toString() ?: "Unknown",
                 )
             }
             if (currentCodecInfoData.media == CodecMedia.Video) {
                 item {
                     MediaCodecDetailItem(
-                        title = "顏色格式",
+                        title = str(R.string.media_codec_screen_6),
                         text = currentCodecInfoData.colorFormats.joinToString(),
                     )
                 }
                 item {
                     MediaCodecDetailItem(
-                        title = "影片最大位元率",
+                        title = str(R.string.media_codec_screen_7),
                         text = currentCodecInfoData.videoBitrateRange?.last?.toBps() ?: "Unknown",
                     )
                 }
                 item {
                     MediaCodecDetailItem(
-                        title = "影格率範圍",
+                        title = str(R.string.media_codec_screen_8),
                         text =
                             "${currentCodecInfoData.videoFrame?.first}fps - " +
                                 "${currentCodecInfoData.videoFrame?.last}fps",
@@ -262,12 +264,12 @@ private fun MediaCodecDetails(
                 }
                 item {
                     MediaCodecDetailItem(
-                        title = "支援影格率",
+                        title = str(R.string.media_codec_screen_9),
                         text =
                             currentCodecInfoData.supportedFrameRates.joinToString("\n") { sfr ->
                                 resolutionName(sfr.resolution.second) + ": " +
                                     if (sfr.unsupported) {
-                                        "不支援"
+                                        str(R.string.media_codec_screen_10)
                                     } else {
                                         String.format(
                                             Locale.getDefault(),
@@ -281,12 +283,12 @@ private fun MediaCodecDetails(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     item {
                         MediaCodecDetailItem(
-                            title = "可達影格率",
+                            title = str(R.string.media_codec_screen_11),
                             text =
                                 currentCodecInfoData.achievableFrameRates.joinToString("\n") { sfr ->
                                     resolutionName(sfr.resolution.second) + ": " +
                                         if (sfr.unsupported) {
-                                            "不支援"
+                                            str(R.string.media_codec_screen_10)
                                         } else {
                                             String.format(
                                                 Locale.getDefault(),
@@ -302,7 +304,7 @@ private fun MediaCodecDetails(
             if (currentCodecInfoData.media == CodecMedia.Audio) {
                 item {
                     MediaCodecDetailItem(
-                        title = "音訊位元率範圍",
+                        title = str(R.string.media_codec_screen_12),
                         text =
                             "${currentCodecInfoData.audioBitrateRange?.first?.toBps()} - " +
                                 "${currentCodecInfoData.audioBitrateRange?.last?.toBps()}",
@@ -312,7 +314,7 @@ private fun MediaCodecDetails(
         }
     } else {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(loadError ?: "未讀取到解碼器")
+            Text(loadError ?: str(R.string.media_codec_screen_13))
         }
     }
 }

@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -32,7 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.core.theme.BVTheme
 
 /**
@@ -70,17 +72,17 @@ fun SkipTips(
         ) {
             PlayerTip(
                 show = showPreviewTip,
-                text = "影片需付費，目前為試看片段",
+                text = str(R.string.skip_tip_1),
                 icon = Icons.Outlined.Info,
             )
             PlayerTip(
                 show = showSkipToNextEp,
-                text = "播放結束，即將播放下一集",
+                text = str(R.string.skip_tip_2),
                 icon = Icons.Outlined.SkipNext,
             )
             PlayerTip(
                 show = showBackToStart,
-                text = "從上次播放位置繼續，按確認鍵從頭播放",
+                text = str(R.string.skip_tip_3),
                 icon = Icons.Outlined.Replay,
             )
             PlayerTip(

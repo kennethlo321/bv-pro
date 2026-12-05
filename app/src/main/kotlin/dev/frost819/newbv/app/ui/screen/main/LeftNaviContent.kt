@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.main
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +35,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.core.focus.isDpadRight
@@ -106,7 +108,7 @@ fun LeftNaviContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             RailTextItem(
-                text = "帳戶",
+                text = str(R.string.left_navi_content_1),
                 selected = false,
                 modifier = Modifier.then(gate).focusSaverItem(focusSaver, "user"),
                 onClick = { if (isLogin) onShowUserPanel() else onLogin() },
@@ -123,7 +125,7 @@ fun LeftNaviContent(
                 )
             }
             RailTextItem(
-                text = "設定",
+                text = str(R.string.left_navi_content_2),
                 selected = false,
                 modifier = Modifier.then(gate).focusSaverItem(focusSaver, "settings"),
                 onClick = onOpenSettings,
@@ -183,12 +185,12 @@ private val RAIL_GLASS = Brush.verticalGradient(listOf(Color(0x47FFFFFF), Color(
 val LeftNaviItem.displayName: String
     get() =
         when (this) {
-            LeftNaviItem.Search -> "搜尋"
-            LeftNaviItem.Personal -> "足跡"
-            LeftNaviItem.Home -> "主頁"
-            LeftNaviItem.UGC -> "分類"
-            LeftNaviItem.PGC -> "節目"
-            LeftNaviItem.Live -> "直播"
+            LeftNaviItem.Search -> str(R.string.common_30)
+            LeftNaviItem.Personal -> str(R.string.left_navi_content_3)
+            LeftNaviItem.Home -> str(R.string.left_navi_content_4)
+            LeftNaviItem.UGC -> str(R.string.left_navi_content_5)
+            LeftNaviItem.PGC -> str(R.string.left_navi_content_6)
+            LeftNaviItem.Live -> str(R.string.left_navi_content_7)
         }
 
 @Preview(showBackground = true, heightDp = 1080)

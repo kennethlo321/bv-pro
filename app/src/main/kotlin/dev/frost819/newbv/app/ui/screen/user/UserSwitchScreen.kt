@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.user
 
+import dev.frost819.newbv.core.l10n.str
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,7 @@ import androidx.tv.material3.Icon
 import dev.frost819.newbv.app.ui.component.GlassIconButton as IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.component.focusSaverItem
@@ -249,7 +250,7 @@ private fun UserListItem(
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,
-                contentDescription = "刪除使用者",
+                contentDescription = str(R.string.user_switch_screen_1),
             )
         }
     }

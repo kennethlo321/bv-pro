@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.personal
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +38,7 @@ import androidx.navigation.NavController
 import androidx.tv.material3.Icon
 import dev.frost819.newbv.app.ui.component.GlassIconButton as IconButton
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
@@ -77,8 +79,8 @@ fun FollowingSeasonScreen(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            dev.frost819.newbv.app.ui.text.Text(
-                text = "沒有追番",
+            androidx.tv.material3.Text(
+                text = str(R.string.following_season_screen_1),
                 color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -124,7 +126,7 @@ fun FollowingSeasonScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "追番",
+                        text = str(R.string.common_9),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     IconButton(
@@ -133,7 +135,7 @@ fun FollowingSeasonScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.FilterList,
-                            contentDescription = "篩選",
+                            contentDescription = str(R.string.common_27),
                         )
                     }
                 }
@@ -225,27 +227,27 @@ private fun FollowingSeasonFilterDialog(
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    dev.frost819.newbv.app.ui.text.Text(
-                        text = "篩選",
+                    androidx.tv.material3.Text(
+                        text = str(R.string.common_27),
                         style = androidx.tv.material3.MaterialTheme.typography.titleLarge,
                     )
 
-                    dev.frost819.newbv.app.ui.text.Text(
-                        text = "類型",
+                    androidx.tv.material3.Text(
+                        text = str(R.string.following_season_screen_2),
                         style = androidx.tv.material3.MaterialTheme.typography.labelLarge,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FollowingSeasonType.entries.forEach { type ->
                             FilterChip(
-                                text = if (type == FollowingSeasonType.Bangumi) "番劇" else "影視",
+                                text = if (type == FollowingSeasonType.Bangumi) str(R.string.common_34) else str(R.string.common_35),
                                 selected = selectedType == type,
                                 onClick = { selectedType = type },
                             )
                         }
                     }
 
-                    dev.frost819.newbv.app.ui.text.Text(
-                        text = "狀態",
+                    androidx.tv.material3.Text(
+                        text = str(R.string.following_season_screen_3),
                         style = androidx.tv.material3.MaterialTheme.typography.labelLarge,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,10 +255,10 @@ private fun FollowingSeasonFilterDialog(
                             FilterChip(
                                 text =
                                     when (status) {
-                                        FollowingSeasonStatus.All -> "全部"
-                                        FollowingSeasonStatus.Want -> "想看"
-                                        FollowingSeasonStatus.Watching -> "在看"
-                                        FollowingSeasonStatus.Watched -> "看過"
+                                        FollowingSeasonStatus.All -> str(R.string.common_21)
+                                        FollowingSeasonStatus.Want -> str(R.string.following_season_screen_4)
+                                        FollowingSeasonStatus.Watching -> str(R.string.following_season_screen_5)
+                                        FollowingSeasonStatus.Watched -> str(R.string.following_season_screen_6)
                                     },
                                 selected = selectedStatus == status,
                                 onClick = { selectedStatus = status },
@@ -272,7 +274,7 @@ private fun FollowingSeasonFilterDialog(
                             onClick = { onApply(selectedType, selectedStatus) },
                             modifier = Modifier.touchClickable(onClick = { onApply(selectedType, selectedStatus) }),
                         ) {
-                            dev.frost819.newbv.app.ui.text.Text("確定")
+                            androidx.tv.material3.Text(str(R.string.common_29))
                         }
                     }
                 }
@@ -297,7 +299,7 @@ private fun FilterChip(
         selected = selected,
         idleContainerColor = androidx.tv.material3.MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        dev.frost819.newbv.app.ui.text.Text(
+        androidx.tv.material3.Text(
             text = text,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )

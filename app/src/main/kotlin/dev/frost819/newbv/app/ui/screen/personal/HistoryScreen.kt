@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.personal
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,8 +64,8 @@ fun HistoryScreen(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            dev.frost819.newbv.app.ui.text.Text(
-                text = "沒有觀看記錄",
+            androidx.tv.material3.Text(
+                text = str(R.string.history_screen_1),
                 color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -108,7 +110,7 @@ fun HistoryScreen(
                         }
                     val timeString =
                         if (item.progress == -1) {
-                            "已看完 / ${durationMs.formatHourMinSec()}"
+                            str(R.string.common_36, durationMs.formatHourMinSec())
                         } else if (item.progress > 0 && item.duration > 0) {
                             "${(item.progress * 1000L).formatHourMinSec()} / ${durationMs.formatHourMinSec()}"
                         } else {

@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player.menu
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -146,7 +148,7 @@ private val Audio.displayName: String
 private val VideoAspectRatio.displayName: String
     get() =
         when (this) {
-            VideoAspectRatio.Default -> "預設"
+            VideoAspectRatio.Default -> str(R.string.picture_menu_1)
             VideoAspectRatio.FourToThree -> "4:3"
             VideoAspectRatio.SixteenToNine -> "16:9"
         }

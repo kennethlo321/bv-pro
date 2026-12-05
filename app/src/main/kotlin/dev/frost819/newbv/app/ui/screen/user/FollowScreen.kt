@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.user
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +39,7 @@ import androidx.navigation.toRoute
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
@@ -110,7 +112,7 @@ private fun FollowScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "載入失敗",
+                        text = str(R.string.common_11),
                         color = Color.Gray,
                         fontSize = 14.sp,
                     )
@@ -174,7 +176,7 @@ private fun FollowedUserCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = user.sign.ifEmpty { "這個人很神秘" },
+                    text = user.sign.ifEmpty { str(R.string.common_31) },
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray,
                     maxLines = 2,

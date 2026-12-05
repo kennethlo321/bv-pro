@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.login
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -82,7 +84,7 @@ class LoginViewModel
                     _uiState.update {
                         it.copy(
                             state = QrLoginState.Error,
-                            errorMessage = error.message ?: "請求二維碼失敗",
+                            errorMessage = error.message ?: str(R.string.login_view_model_1),
                         )
                     }
                 }
@@ -112,7 +114,7 @@ class LoginViewModel
                     _uiState.update {
                         it.copy(
                             state = QrLoginState.Error,
-                            errorMessage = error.message ?: "請求二維碼失敗",
+                            errorMessage = error.message ?: str(R.string.login_view_model_1),
                         )
                     }
                 }
@@ -164,7 +166,7 @@ class LoginViewModel
                                     _uiState.update {
                                         it.copy(
                                             state = QrLoginState.Error,
-                                            errorMessage = result.message.ifBlank { "登入失敗，請稍後重試" },
+                                            errorMessage = result.message.ifBlank { str(R.string.login_view_model_2) },
                                         )
                                     }
                                     cancelPolling()
@@ -179,7 +181,7 @@ class LoginViewModel
                             _uiState.update {
                                 it.copy(
                                     state = QrLoginState.Error,
-                                    errorMessage = error.message ?: "檢查登入狀態失敗",
+                                    errorMessage = error.message ?: str(R.string.login_view_model_3),
                                 )
                             }
                             cancelPolling()
@@ -207,7 +209,7 @@ class LoginViewModel
                     _uiState.update {
                         it.copy(
                             state = QrLoginState.Error,
-                            errorMessage = "登入未完成，請重新掃碼登入",
+                            errorMessage = str(R.string.login_view_model_4),
                         )
                     }
                     return

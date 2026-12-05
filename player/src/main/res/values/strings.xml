@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extends_1">未知</string>
+    <string name="playback_errors_1">播放失败，请稍后重试</string>
+    <string name="playback_errors_2">音频解码失败，请尝试切换音轨</string>
+    <string name="playback_errors_3">网络异常，请检查网络后重试</string>
+    <string name="playback_errors_4">视频源解析失败，请稍后重试</string>
+    <string name="playback_errors_5">解码失败，请尝试切换画质或编码</string>
+</resources>

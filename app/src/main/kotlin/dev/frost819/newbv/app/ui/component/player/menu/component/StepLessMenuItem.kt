@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player.menu.component
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,7 +89,7 @@ fun StepLessMenuItem(
                 onClick = increment,
                 geometry = dev.frost819.newbv.app.ui.component.GlassGeometry.Icon,
             ) {
-                Icon(imageVector = Icons.Rounded.ArrowDropUp, contentDescription = "增加")
+                Icon(imageVector = Icons.Rounded.ArrowDropUp, contentDescription = str(R.string.common_25))
             }
             MenuListItem(
                 modifier =
@@ -119,7 +121,7 @@ fun StepLessMenuItem(
                 onClick = decrement,
                 geometry = dev.frost819.newbv.app.ui.component.GlassGeometry.Icon,
             ) {
-                Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = "減少")
+                Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = str(R.string.common_26))
             }
         }
     }

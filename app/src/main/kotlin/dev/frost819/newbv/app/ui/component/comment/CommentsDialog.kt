@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.comment
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -61,7 +63,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutAction
 import dev.frost819.newbv.app.ui.component.ListFooterTip
@@ -327,7 +329,7 @@ private fun CommentsContent(
 
     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         Text(
-            text = "評論${state.total.takeIf { it > 0 }?.let { " ($it)" } ?: ""}",
+            text = str(R.string.comments_dialog_1, state.total.takeIf { it > 0 }?.let { " ($it)" } ?: ""),
             style = MaterialTheme.typography.headlineSmall,
         )
 
@@ -342,7 +344,7 @@ private fun CommentsContent(
         when {
             state.loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("評論載入中…")
+                    Text(str(R.string.comments_dialog_2))
                 }
             }
             state.error && state.comments.isEmpty() -> {
@@ -352,10 +354,10 @@ private fun CommentsContent(
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("評論載入失敗")
+                        Text(str(R.string.comments_dialog_3))
                         Spacer(Modifier.height(12.dp))
                         DialogActionButton(
-                            text = "重試",
+                            text = str(R.string.common_10),
                             icon = Icons.Outlined.Refresh,
                             onClick = onRefresh,
                             focusRequester = retryFocusRequester,
@@ -365,7 +367,7 @@ private fun CommentsContent(
             }
             state.comments.isEmpty() -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("暫無評論")
+                    Text(str(R.string.comments_dialog_4))
                 }
             }
             else -> {
@@ -430,7 +432,7 @@ private fun CommentsContent(
                                     if (state.loadMoreError) {
                                         Spacer(Modifier.height(8.dp))
                                         DialogActionButton(
-                                            text = "重試",
+                                            text = str(R.string.common_10),
                                             icon = Icons.Outlined.Refresh,
                                             onClick = onLoadMoreComments,
                                         )
@@ -520,7 +522,7 @@ internal fun CommentCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AsyncImage(
                 model = comment.avatar,
-                contentDescription = "${comment.userName}頭像",
+                contentDescription = str(R.string.comments_dialog_5, comment.userName),
                 modifier = Modifier.size(if (compact) 32.dp else 40.dp).clip(MaterialTheme.shapes.small),
                 contentScale = ContentScale.Crop,
             )
@@ -532,7 +534,7 @@ internal fun CommentCard(
                             buildString {
                                 append(comment.userName)
                                 if (comment.level > 0) append("  Lv.${comment.level}")
-                                if (comment.isUp) append("  UP主")
+                                if (comment.isUp) append(str(R.string.comments_dialog_6))
                             },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold,
@@ -584,7 +586,7 @@ internal fun CommentCard(
                             ) {
                                 AsyncImage(
                                     model = url,
-                                    contentDescription = "評論圖片 ${index + 1}",
+                                    contentDescription = str(R.string.comments_dialog_7, index + 1),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop,
                                 )
@@ -598,7 +600,7 @@ internal fun CommentCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     DialogActionButton(
-                        text = "讚 ${comment.likeCount}",
+                        text = str(R.string.comments_dialog_8, comment.likeCount),
                         icon = if (comment.isLiked) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp,
                         onClick = onToggleLike,
                         enabled = !isLiking,
@@ -606,11 +608,11 @@ internal fun CommentCard(
                     if (showReplyButton) {
                         val replyActionText =
                             when {
-                                isLoadingReplies -> "載入中"
-                                isExpanded -> "收起"
+                                isLoadingReplies -> str(R.string.comments_dialog_9)
+                                isExpanded -> str(R.string.comments_dialog_10)
                                 // 收起态已有接口预览时，点击按钮进入完整分页列表
-                                previewReplyCount > 0 -> "共 ${comment.replyCount} 條回覆"
-                                else -> "回覆 ${comment.replyCount}"
+                                previewReplyCount > 0 -> str(R.string.comments_dialog_11, comment.replyCount)
+                                else -> str(R.string.comments_dialog_12, comment.replyCount)
                             }
                         DialogActionButton(
                             text = replyActionText,
@@ -621,7 +623,7 @@ internal fun CommentCard(
                     }
                     if (isTextOverflowing) {
                         DialogActionButton(
-                            text = if (isTextExpanded) "收起" else "展開",
+                            text = if (isTextExpanded) str(R.string.comments_dialog_10) else str(R.string.comments_dialog_13),
                             icon = if (isTextExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                             onClick = onToggleTextExpand,
                         )
@@ -652,25 +654,25 @@ internal fun ReplyFooterRow(
         when {
             replyList.initialError -> {
                 Text(
-                    text = "回覆載入失敗",
+                    text = str(R.string.comments_dialog_14),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelMedium,
                 )
-                DialogActionButton(text = "重試", icon = Icons.Outlined.Refresh, onClick = onRetry)
+                DialogActionButton(text = str(R.string.common_10), icon = Icons.Outlined.Refresh, onClick = onRetry)
             }
             replyList.loadMoreError -> {
                 Text(
-                    text = "載入失敗",
+                    text = str(R.string.common_11),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelMedium,
                 )
-                DialogActionButton(text = "重試", icon = Icons.Outlined.Refresh, onClick = onLoadMore)
+                DialogActionButton(text = str(R.string.common_10), icon = Icons.Outlined.Refresh, onClick = onLoadMore)
             }
             replyList.initialLoading || replyList.loadingMore -> {
-                Text(text = "回覆載入中…", style = MaterialTheme.typography.labelMedium)
+                Text(text = str(R.string.comments_dialog_15), style = MaterialTheme.typography.labelMedium)
             }
             else -> {
-                DialogActionButton(text = "更多回覆", icon = Icons.Outlined.ExpandMore, onClick = onLoadMore)
+                DialogActionButton(text = str(R.string.comments_dialog_16), icon = Icons.Outlined.ExpandMore, onClick = onLoadMore)
             }
         }
     }
@@ -777,7 +779,7 @@ private fun CommentImageOverlay(
         ) {
             AsyncImage(
                 model = pictures[currentIndex],
-                contentDescription = "評論圖片 ${currentIndex + 1}/${pictures.size}",
+                contentDescription = str(R.string.comments_dialog_17, currentIndex + 1, pictures.size),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
             )

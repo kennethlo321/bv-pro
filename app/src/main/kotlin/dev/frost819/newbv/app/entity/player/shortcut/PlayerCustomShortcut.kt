@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.entity.player.shortcut
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.view.KeyEvent
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutsCodec.normalize
 import kotlinx.serialization.SerialName
@@ -51,17 +53,17 @@ object PlayerCustomShortcutKeys {
     /** 获取键码的可读名称。 */
     fun getDisplayName(keyCode: Int): String =
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_UP -> "方向上"
-            KeyEvent.KEYCODE_DPAD_DOWN -> "方向下"
-            KeyEvent.KEYCODE_DPAD_LEFT -> "方向左"
-            KeyEvent.KEYCODE_DPAD_RIGHT -> "方向右"
-            KeyEvent.KEYCODE_MENU -> "選單鍵"
-            KeyEvent.KEYCODE_SPACE -> "空格"
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "媒體播放/暫停"
-            KeyEvent.KEYCODE_MEDIA_PLAY -> "媒體播放"
-            KeyEvent.KEYCODE_MEDIA_PAUSE -> "媒體暫停"
-            KeyEvent.KEYCODE_MEDIA_REWIND -> "媒體快退"
-            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "媒體快進"
+            KeyEvent.KEYCODE_DPAD_UP -> str(R.string.player_custom_shortcut_1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> str(R.string.player_custom_shortcut_2)
+            KeyEvent.KEYCODE_DPAD_LEFT -> str(R.string.player_custom_shortcut_3)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> str(R.string.player_custom_shortcut_4)
+            KeyEvent.KEYCODE_MENU -> str(R.string.player_custom_shortcut_5)
+            KeyEvent.KEYCODE_SPACE -> str(R.string.player_custom_shortcut_6)
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> str(R.string.player_custom_shortcut_7)
+            KeyEvent.KEYCODE_MEDIA_PLAY -> str(R.string.player_custom_shortcut_8)
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> str(R.string.player_custom_shortcut_9)
+            KeyEvent.KEYCODE_MEDIA_REWIND -> str(R.string.player_custom_shortcut_10)
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> str(R.string.player_custom_shortcut_11)
             else ->
                 KeyEvent
                     .keyCodeToString(keyCode)

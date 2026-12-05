@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.detail
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -69,7 +71,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SuggestionChip
 import androidx.tv.material3.SuggestionChipDefaults
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
@@ -197,17 +199,17 @@ internal fun VideoInfoHeader(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 val stat = detail.stat
-                StatText("播放 ${stat.view.toWanString()}")
+                StatText(str(R.string.video_detail_header_1, stat.view.toWanString()))
                 StatSeparator()
-                StatText("彈幕 ${stat.danmaku.toWanString()}")
+                StatText(str(R.string.video_detail_header_2, stat.danmaku.toWanString()))
                 StatSeparator()
-                StatText("點讚 ${stat.like.toWanString()}")
+                StatText(str(R.string.video_detail_header_3, stat.like.toWanString()))
                 StatSeparator()
-                StatText("投幣 ${stat.coin.toWanString()}")
+                StatText(str(R.string.video_detail_header_4, stat.coin.toWanString()))
                 StatSeparator()
-                StatText("收藏 ${stat.favorite.toWanString()}")
+                StatText(str(R.string.video_detail_header_5, stat.favorite.toWanString()))
                 StatSeparator()
-                StatText("發布於 ${dateFormat.format(detail.publishDate)}")
+                StatText(str(R.string.video_detail_header_6, dateFormat.format(detail.publishDate)))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -246,7 +248,7 @@ internal fun VideoInfoHeader(
                     }
                 }
                 UpActionButton(
-                    text = if (isFollowing) "已關注" else "關注",
+                    text = if (isFollowing) str(R.string.common_32) else str(R.string.common_3),
                     icon = if (isFollowing) Icons.Rounded.PersonAdd else Icons.Outlined.PersonAdd,
                     highlighted = isFollowing,
                     onClick = onToggleFollow,
@@ -263,7 +265,7 @@ internal fun VideoInfoHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 UpActionButton(
-                    text = "點讚",
+                    text = str(R.string.common_18),
                     icon = if (isLiked) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp,
                     highlighted = isLiked,
                     onClick = onToggleLike,
@@ -274,7 +276,7 @@ internal fun VideoInfoHeader(
                             .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("like") },
                 )
                 UpActionButton(
-                    text = "投幣",
+                    text = str(R.string.common_19),
                     icon = if (isCoined) Icons.Rounded.Paid else Icons.Outlined.Paid,
                     highlighted = isCoined,
                     onClick = onSendCoin,
@@ -284,7 +286,7 @@ internal fun VideoInfoHeader(
                             .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("coin") },
                 )
                 UpActionButton(
-                    text = "收藏",
+                    text = str(R.string.common_8),
                     icon = if (isFavorite) Icons.Rounded.Star else Icons.Outlined.StarBorder,
                     highlighted = isFavorite,
                     onClick = onToggleFavorite,
@@ -294,7 +296,7 @@ internal fun VideoInfoHeader(
                             .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("favorite") },
                 )
                 UpActionButton(
-                    text = "評論",
+                    text = str(R.string.common_17),
                     icon = Icons.AutoMirrored.Outlined.Comment,
                     highlighted = false,
                     onClick = onShowComments,

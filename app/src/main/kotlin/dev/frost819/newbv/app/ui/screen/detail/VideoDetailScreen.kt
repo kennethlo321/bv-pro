@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.detail
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -68,7 +70,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SuggestionChip
 import androidx.tv.material3.SuggestionChipDefaults
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
@@ -209,7 +211,7 @@ private fun ErrorScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = message.ifBlank { "載入失敗" },
+                text = message.ifBlank { str(R.string.common_11) },
                 color = MaterialTheme.colorScheme.onSurface,
             )
             dev.frost819.newbv.app.ui.component.GlassSurface(
@@ -223,7 +225,7 @@ private fun ErrorScreen(
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                    text = "重試",
+                    text = str(R.string.common_10),
                 )
             }
         }

@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.search
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,27 +25,27 @@ import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.biliapi.repositories.SearchFilterDuration
 import dev.frost819.newbv.biliapi.repositories.SearchFilterOrderType
 import dev.frost819.newbv.core.focus.touchClickable
 
 private val orderLabels =
     mapOf(
-        SearchFilterOrderType.ComprehensiveSort to "綜合排序",
-        SearchFilterOrderType.MostClicks to "最多點擊",
-        SearchFilterOrderType.LatestPublish to "最新發布",
-        SearchFilterOrderType.MostDanmaku to "最多彈幕",
-        SearchFilterOrderType.MostFavorites to "最多收藏",
+        SearchFilterOrderType.ComprehensiveSort to str(R.string.search_result_filter_1),
+        SearchFilterOrderType.MostClicks to str(R.string.search_result_filter_2),
+        SearchFilterOrderType.LatestPublish to str(R.string.search_result_filter_3),
+        SearchFilterOrderType.MostDanmaku to str(R.string.search_result_filter_4),
+        SearchFilterOrderType.MostFavorites to str(R.string.search_result_filter_5),
     )
 
 private val durationLabels =
     mapOf(
-        SearchFilterDuration.All to "全部時長",
-        SearchFilterDuration.LessThan10Minutes to "10分鐘以下",
-        SearchFilterDuration.Between10And30Minutes to "10-30分鐘",
-        SearchFilterDuration.Between30And60Minutes to "30-60分鐘",
-        SearchFilterDuration.MoreThan60Minutes to "60分鐘以上",
+        SearchFilterDuration.All to str(R.string.search_result_filter_6),
+        SearchFilterDuration.LessThan10Minutes to str(R.string.search_result_filter_7),
+        SearchFilterDuration.Between10And30Minutes to str(R.string.search_result_filter_8),
+        SearchFilterDuration.Between30And60Minutes to str(R.string.search_result_filter_9),
+        SearchFilterDuration.MoreThan60Minutes to str(R.string.search_result_filter_10),
     )
 
 /**
@@ -79,13 +81,13 @@ fun SearchResultFilter(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
-                    text = "篩選",
+                    text = str(R.string.common_27),
                     style = MaterialTheme.typography.titleLarge,
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "排序方式",
+                        text = str(R.string.search_result_filter_11),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -120,7 +122,7 @@ fun SearchResultFilter(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "時長",
+                        text = str(R.string.search_result_filter_12),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -161,7 +163,7 @@ fun SearchResultFilter(
                         onClick = onDismiss,
                         modifier = Modifier.touchClickable(onClick = onDismiss),
                     ) {
-                        Text("取消")
+                        Text(str(R.string.common_28))
                     }
                     Button(
                         modifier =
@@ -170,7 +172,7 @@ fun SearchResultFilter(
                                 .touchClickable(onClick = { onConfirm(currentOrder, currentDuration) }),
                         onClick = { onConfirm(currentOrder, currentDuration) },
                     ) {
-                        Text("確定")
+                        Text(str(R.string.common_29))
                     }
                 }
             }

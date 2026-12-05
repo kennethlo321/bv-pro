@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +30,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.data.VideoSharedState
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutAction
 import dev.frost819.newbv.core.focus.touchClickable
@@ -88,7 +90,7 @@ fun VideoInteractionDialog(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
-                        text = "影片互動",
+                        text = str(R.string.video_interaction_dialog_1),
                         style = MaterialTheme.typography.titleLarge,
                     )
 
@@ -98,7 +100,7 @@ fun VideoInteractionDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         InteractionAction(
-                            text = if (actionState?.liked == true) "已點讚" else "點讚",
+                            text = if (actionState?.liked == true) str(R.string.video_interaction_dialog_2) else str(R.string.common_18),
                             icon =
                                 if (actionState?.liked == true) {
                                     Icons.Rounded.ThumbUp
@@ -110,7 +112,7 @@ fun VideoInteractionDialog(
                         )
 
                         InteractionAction(
-                            text = if (actionState?.coined == true) "已投幣" else "投幣",
+                            text = if (actionState?.coined == true) str(R.string.video_interaction_dialog_3) else str(R.string.common_19),
                             icon =
                                 if (actionState?.coined == true) {
                                     Icons.Rounded.Paid
@@ -121,7 +123,7 @@ fun VideoInteractionDialog(
                         )
 
                         InteractionAction(
-                            text = if (actionState?.favorited == true) "已收藏" else "收藏",
+                            text = if (actionState?.favorited == true) str(R.string.video_interaction_dialog_4) else str(R.string.common_8),
                             icon =
                                 if (actionState?.favorited == true) {
                                     Icons.Rounded.Star

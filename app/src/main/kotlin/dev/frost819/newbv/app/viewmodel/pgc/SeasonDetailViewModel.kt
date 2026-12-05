@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.pgc
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -157,7 +159,7 @@ class SeasonDetailViewModel
                     _uiState.update {
                         it.copy(
                             error = true,
-                            errorTip = error.localizedMessage ?: "載入失敗",
+                            errorTip = error.localizedMessage ?: str(R.string.common_11),
                         )
                     }
                 }
@@ -195,7 +197,7 @@ class SeasonDetailViewModel
                     logger.error(error) { "Failed to toggle season follow" }
                     _uiEffect.emit(
                         SeasonDetailUiEffect.ShowToast(
-                            "${if (isFollowing) "取消追番" else "追番"}失敗：${error.message ?: "未知錯誤"}",
+                            str(R.string.season_detail_view_model_1, if (isFollowing) str(R.string.unfollow_season) else str(R.string.common_9), error.message ?: str(R.string.unknown_error)),
                         ),
                     )
                 }
@@ -274,7 +276,7 @@ class SeasonDetailViewModel
                     _uiState.update {
                         it.copy(
                             error = true,
-                            errorTip = error.localizedMessage ?: "載入失敗",
+                            errorTip = error.localizedMessage ?: str(R.string.common_11),
                         )
                     }
                 }

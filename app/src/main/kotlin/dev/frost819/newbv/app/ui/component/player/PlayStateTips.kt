@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +21,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.ProgressTip
 import dev.frost819.newbv.core.theme.BVTheme
 
@@ -105,7 +107,7 @@ fun PauseIcon(modifier: Modifier = Modifier) {
  */
 @Composable
 fun BufferingTip(modifier: Modifier = Modifier) {
-    ProgressTip(text = "緩衝中…", modifier = modifier)
+    ProgressTip(text = str(R.string.play_state_tips_1), modifier = modifier)
 }
 
 /**
@@ -135,14 +137,14 @@ fun PlayErrorTip(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "播放錯誤",
+                text = str(R.string.play_state_tips_2),
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = "錯誤資訊：$errorMessage")
+            Text(text = str(R.string.play_state_tips_3, errorMessage))
             if (showRetryHint) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = "按 OK 鍵重試", style = MaterialTheme.typography.titleMedium)
+                Text(text = str(R.string.play_state_tips_4), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

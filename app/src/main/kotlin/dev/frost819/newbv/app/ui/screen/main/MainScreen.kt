@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.main
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.component.LocalGlassHighlight
 import dev.frost819.newbv.app.ui.component.GlassHighlightState
 import dev.frost819.newbv.app.ui.component.GlassHighlightLayer
@@ -102,7 +104,7 @@ fun MainScreen(
     val handleBack =
         rememberDoublePressExit(
             onExit = { (context as? android.app.Activity)?.finish() },
-            message = "再按一次退出",
+            message = str(R.string.main_screen_1),
         )
 
     // 返回 true 表示已把焦点移入内容区入口；返回 false 时由左侧栏回退到
@@ -329,8 +331,8 @@ private fun PlaceholderContent(title: String) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        dev.frost819.newbv.app.ui.text.Text(
-            text = "$title（即將推出）",
+        androidx.tv.material3.Text(
+            text = str(R.string.main_screen_2, title),
             style = androidx.tv.material3.MaterialTheme.typography.displaySmall,
         )
     }

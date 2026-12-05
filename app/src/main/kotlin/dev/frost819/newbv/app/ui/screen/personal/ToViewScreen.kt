@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.personal
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,8 +75,8 @@ fun ToViewScreen(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            dev.frost819.newbv.app.ui.text.Text(
-                text = "沒有稍後再看的影片",
+            androidx.tv.material3.Text(
+                text = str(R.string.to_view_screen_1),
                 color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -91,7 +93,7 @@ fun ToViewScreen(
     ) {
         if (unwatched.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "unwatched_header") {
-                SectionHeader(title = "未看完 (${unwatched.size})")
+                SectionHeader(title = str(R.string.to_view_screen_2, unwatched.size))
             }
             itemsIndexed(items = unwatched, key = { _, item -> "unwatched_${item.oid}" }) { index, item ->
                 val cardData =
@@ -146,7 +148,7 @@ fun ToViewScreen(
 
         if (watched.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "watched_header") {
-                SectionHeader(title = "已看完 (${watched.size})")
+                SectionHeader(title = str(R.string.to_view_screen_3, watched.size))
             }
             itemsIndexed(items = watched, key = { _, item -> "watched_${item.oid}" }) { index, item ->
                 val cardData =
@@ -161,7 +163,7 @@ fun ToViewScreen(
                             cover = item.cover,
                             playString = "",
                             danmakuString = "",
-                            timeString = "已看完 / ${durationMs.formatHourMinSec()}",
+                            timeString = str(R.string.common_36, durationMs.formatHourMinSec()),
                             upName = item.author,
                             upMid = item.mid,
                             progress = 1f,
@@ -203,7 +205,7 @@ fun ToViewScreen(
  */
 @Composable
 private fun SectionHeader(title: String) {
-    dev.frost819.newbv.app.ui.text.Text(
+    androidx.tv.material3.Text(
         text = title,
         style = androidx.tv.material3.MaterialTheme.typography.titleMedium,
         color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,

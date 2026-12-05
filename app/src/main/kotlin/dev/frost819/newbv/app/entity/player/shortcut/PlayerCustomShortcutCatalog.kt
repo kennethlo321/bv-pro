@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.entity.player.shortcut
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import dev.frost819.newbv.data.datastore.PlaySpeed
 
 /**
@@ -26,22 +28,22 @@ object PlayerCustomShortcutCatalog {
     fun groups(): List<ActionGroup> =
         buildList {
             // 简单动作
-            add(simple("open_settings", "開啟播放器設定選單", PlayerCustomShortcutAction.OpenSettings))
-            add(simple("open_related_videos", "開啟相關影片", PlayerCustomShortcutAction.OpenRelatedVideos))
-            add(simple("play_previous", "播放上一集", PlayerCustomShortcutAction.PlayPrevious))
-            add(simple("play_next", "播放下一集", PlayerCustomShortcutAction.PlayNext))
-            add(simple("open_video_detail", "開啟影片詳情", PlayerCustomShortcutAction.OpenVideoDetail))
-            add(simple("open_up_page", "開啟 UP 主頁", PlayerCustomShortcutAction.OpenUpPage))
-            add(simple("open_comments", "開啟評論", PlayerCustomShortcutAction.OpenComments))
-            add(simple("open_interaction", "開啟影片互動", PlayerCustomShortcutAction.OpenInteraction))
-            add(simple("toggle_loop", "單影片循環開關", PlayerCustomShortcutAction.ToggleLoop))
-            add(simple("toggle_danmaku", "彈幕開關", PlayerCustomShortcutAction.ToggleDanmaku))
-            add(simple("toggle_danmaku_mask", "彈幕防遮擋開關", PlayerCustomShortcutAction.ToggleDanmakuMask))
-            add(simple("toggle_subtitle", "字幕開關", PlayerCustomShortcutAction.ToggleSubtitle))
+            add(simple("open_settings", str(R.string.player_custom_shortcut_catalog_1), PlayerCustomShortcutAction.OpenSettings))
+            add(simple("open_related_videos", str(R.string.player_custom_shortcut_catalog_2), PlayerCustomShortcutAction.OpenRelatedVideos))
+            add(simple("play_previous", str(R.string.player_custom_shortcut_catalog_3), PlayerCustomShortcutAction.PlayPrevious))
+            add(simple("play_next", str(R.string.common_1), PlayerCustomShortcutAction.PlayNext))
+            add(simple("open_video_detail", str(R.string.player_custom_shortcut_catalog_4), PlayerCustomShortcutAction.OpenVideoDetail))
+            add(simple("open_up_page", str(R.string.player_custom_shortcut_catalog_5), PlayerCustomShortcutAction.OpenUpPage))
+            add(simple("open_comments", str(R.string.player_custom_shortcut_catalog_6), PlayerCustomShortcutAction.OpenComments))
+            add(simple("open_interaction", str(R.string.player_custom_shortcut_catalog_7), PlayerCustomShortcutAction.OpenInteraction))
+            add(simple("toggle_loop", str(R.string.player_custom_shortcut_catalog_8), PlayerCustomShortcutAction.ToggleLoop))
+            add(simple("toggle_danmaku", str(R.string.common_2), PlayerCustomShortcutAction.ToggleDanmaku))
+            add(simple("toggle_danmaku_mask", str(R.string.player_custom_shortcut_catalog_9), PlayerCustomShortcutAction.ToggleDanmakuMask))
+            add(simple("toggle_subtitle", str(R.string.player_custom_shortcut_catalog_10), PlayerCustomShortcutAction.ToggleSubtitle))
             add(
                 simple(
                     "toggle_persistent_bottom_progress",
-                    "開關底部常駐迷你進度條",
+                    str(R.string.player_custom_shortcut_catalog_11),
                     PlayerCustomShortcutAction.TogglePersistentBottomProgress,
                 ),
             )
@@ -50,7 +52,7 @@ object PlayerCustomShortcutCatalog {
             add(
                 valueGroup(
                     id = "toggle_playback_speed",
-                    displayName = "倍速播放開關",
+                    displayName = str(R.string.player_custom_shortcut_catalog_12),
                     values =
                         PlaySpeed.entries.filter { it.speed != 1f }.map { speed ->
                             PlayerCustomShortcutAction.TogglePlaybackSpeed(speed.speed).entry(

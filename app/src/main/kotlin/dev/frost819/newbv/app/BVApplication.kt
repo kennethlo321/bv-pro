@@ -9,6 +9,7 @@ import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import dagger.hilt.android.HiltAndroidApp
+import dev.frost819.newbv.R
 import dev.frost819.newbv.app.data.danmaku.DanmakuFilterRepository
 import dev.frost819.newbv.app.network.HttpServer
 import dev.frost819.newbv.app.util.BiliImageInterceptor
@@ -18,9 +19,13 @@ import dev.frost819.newbv.biliapi.http.util.BiliNetworkConfig
 import dev.frost819.newbv.biliapi.http.util.BiliOkHttpClient
 import dev.frost819.newbv.biliapi.repositories.AuthRepository
 import dev.frost819.newbv.biliapi.repositories.ChannelRepository
+import dev.frost819.newbv.biliapi.util.BiliText
+import dev.frost819.newbv.core.l10n.L10n
+import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.core.log.CrashHandler
 import dev.frost819.newbv.core.log.CrashUploader
 import dev.frost819.newbv.core.log.Loggers
+import dev.frost819.newbv.data.datastore.AppLanguage
 import dev.frost819.newbv.data.datastore.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +84,7 @@ class BVApplication : Application() {
         super.onCreate()
 
         Prefs.init(dataStore)
+        initLanguage()
 
         // 网络地址族偏好在任何网络请求之前下发（DNS 每次解析时读取，修改后无需重启）
         BiliNetworkConfig.addressFamily = Prefs.ipFamilyPreference
@@ -181,6 +187,26 @@ class BVApplication : Application() {
         // 预热后单例已就绪，首次进播放器时不再阻塞主线程。
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             playerHttpClientProvider.get()
+        }
+    }
+
+    /** 介面語言：繁體讀 values-zh-rTW，簡體讀 values；bili-api 嘅文字都用同一套資源。 */
+    private fun initLanguage() {
+        L10n.init(this, Prefs.appLanguage == AppLanguage.Simplified)
+        BiliText.lookup = { key ->
+            when (key) {
+                BiliText.Key.UnknownUser -> str(R.string.bili_unknown_user)
+                BiliText.Key.RiskControl -> str(R.string.bili_risk_control)
+                BiliText.Key.Quality240 -> str(R.string.bili_quality_240)
+                BiliText.Key.Quality360 -> str(R.string.bili_quality_360)
+                BiliText.Key.Quality480 -> str(R.string.bili_quality_480)
+                BiliText.Key.DolbyVision -> str(R.string.bili_dolby_vision)
+                BiliText.Key.AccountNotSupported -> str(R.string.bili_account_not_supported)
+                // 帶參數嘅留返 %1$s，由 BiliText.format 填
+                BiliText.Key.AddToViewFailed -> str(R.string.bili_add_to_view_failed, "%1\$s")
+                BiliText.Key.DeleteToViewFailed -> str(R.string.bili_delete_to_view_failed, "%1\$s")
+                BiliText.Key.CommentLikeFailed -> str(R.string.bili_comment_like_failed)
+            }
         }
     }
 }

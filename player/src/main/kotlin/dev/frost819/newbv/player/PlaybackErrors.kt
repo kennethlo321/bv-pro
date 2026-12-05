@@ -1,5 +1,6 @@
 package dev.frost819.newbv.player
 
+import dev.frost819.newbv.core.l10n.str
 import androidx.media3.common.PlaybackException
 import java.io.IOException
 
@@ -59,7 +60,7 @@ private const val AUDIO_PACKAGE_PREFIX = "androidx.media3.exoplayer.audio."
 private const val MAX_CAUSE_DEPTH = 8
 
 /** 无法归类的播放错误的兜底提示。 */
-private const val FALLBACK_MESSAGE = "播放失敗，請稍後重試"
+private val FALLBACK_MESSAGE: String get() = str(R.string.playback_errors_1)
 
 /**
  * 是否为视频解码能力相关错误（可尝试换编码 / 降画质重试）。
@@ -142,7 +143,7 @@ internal fun isNetworkError(
  */
 fun Throwable.toPlaybackErrorMessage(): String =
     if (isAudioRenderError()) {
-        "音訊解碼失敗，請嘗試切換音軌"
+        str(R.string.playback_errors_2)
     } else {
         playbackErrorMessage((this as? PlaybackException)?.errorCode)
     }
@@ -164,13 +165,13 @@ internal fun playbackErrorMessage(errorCode: Int?): String =
         PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED,
         PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
         PlaybackException.ERROR_CODE_TIMEOUT,
-        -> "網路異常，請檢查網路後重試"
+        -> str(R.string.playback_errors_3)
 
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
         PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
         PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
-        -> "影片源解析失敗，請稍後重試"
+        -> str(R.string.playback_errors_4)
 
         PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
         PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
@@ -178,7 +179,7 @@ internal fun playbackErrorMessage(errorCode: Int?): String =
         PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
         PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
         PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED,
-        -> "解碼失敗，請嘗試切換畫質或編碼"
+        -> str(R.string.playback_errors_5)
 
         else -> FALLBACK_MESSAGE
     }

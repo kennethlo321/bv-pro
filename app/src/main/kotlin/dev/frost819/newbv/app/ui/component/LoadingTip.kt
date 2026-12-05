@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component
 
+import dev.frost819.newbv.core.l10n.str
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.R
 
 /**
@@ -168,7 +169,7 @@ private fun ScreenCenteredBox(
 }
 
 /** 列表已全部载入时的底部提示。 */
-internal const val LIST_END_TEXT = "已經到底了"
+internal val LIST_END_TEXT: String get() = str(R.string.loading_tip_1)
 
 // region Previews
 

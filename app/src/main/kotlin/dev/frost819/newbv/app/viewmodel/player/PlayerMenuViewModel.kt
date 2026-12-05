@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.ClearAll
@@ -81,53 +83,53 @@ enum class VideoPlayerMenuNavItem(
     val displayName: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
 ) {
-    PlaySpeed("倍速播放", Icons.Outlined.Speed),
-    Picture("畫質設定", Icons.Outlined.Image),
-    Danmaku("彈幕設定", Icons.Outlined.ClearAll),
-    DanmakuFilter("彈幕屏蔽", Icons.Outlined.Block),
-    ClosedCaption("字幕設定", Icons.Outlined.ClosedCaption),
+    PlaySpeed(str(R.string.player_menu_view_model_1), Icons.Outlined.Speed),
+    Picture(str(R.string.common_22), Icons.Outlined.Image),
+    Danmaku(str(R.string.common_23), Icons.Outlined.ClearAll),
+    DanmakuFilter(str(R.string.common_24), Icons.Outlined.Block),
+    ClosedCaption(str(R.string.player_menu_view_model_2), Icons.Outlined.ClosedCaption),
 }
 
 /** 画质设置子项。 */
 enum class VideoPlayerPictureMenuItem(
     val displayName: String,
 ) {
-    Resolution("解析度"),
-    Codec("編碼"),
-    AspectRatio("寬高比"),
-    Audio("音軌"),
+    Resolution(str(R.string.player_menu_view_model_3)),
+    Codec(str(R.string.player_menu_view_model_4)),
+    AspectRatio(str(R.string.player_menu_view_model_5)),
+    Audio(str(R.string.player_menu_view_model_6)),
 }
 
 /** 弹幕设置子项。 */
 enum class VideoPlayerDanmakuMenuItem(
     val displayName: String,
 ) {
-    Switch("開關"),
-    Size("大小"),
-    Opacity("不透明度"),
-    SpeedFactor("速度"),
-    Area("區域"),
-    Mask("防遮擋"),
+    Switch(str(R.string.player_menu_view_model_7)),
+    Size(str(R.string.player_menu_view_model_8)),
+    Opacity(str(R.string.player_menu_view_model_9)),
+    SpeedFactor(str(R.string.player_menu_view_model_10)),
+    Area(str(R.string.player_menu_view_model_11)),
+    Mask(str(R.string.player_menu_view_model_12)),
 }
 
 /** 弹幕屏蔽子项。 */
 enum class VideoPlayerDanmakuFilterMenuItem(
     val displayName: String,
 ) {
-    BlockColorful("屏蔽彩色彈幕"),
-    BlockRepeat("合併重複彈幕"),
-    BlockByUserFilter("帳號屏蔽規則"),
-    AiCloudLevel("AI 雲屏蔽"),
+    BlockColorful(str(R.string.player_menu_view_model_13)),
+    BlockRepeat(str(R.string.player_menu_view_model_14)),
+    BlockByUserFilter(str(R.string.player_menu_view_model_15)),
+    AiCloudLevel(str(R.string.player_menu_view_model_16)),
 }
 
 /** 字幕设置子项。 */
 enum class VideoPlayerClosedCaptionMenuItem(
     val displayName: String,
 ) {
-    Switch("開關"),
-    Size("大小"),
-    Opacity("不透明度"),
-    Padding("間距"),
+    Switch(str(R.string.player_menu_view_model_7)),
+    Size(str(R.string.player_menu_view_model_8)),
+    Opacity(str(R.string.player_menu_view_model_9)),
+    Padding(str(R.string.player_menu_view_model_17)),
 }
 
 /**

@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.http.entity.video
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -379,18 +380,22 @@ data class RecordInfo(
 @Serializable
 enum class VideoQuality(
     val qn: Int,
-    val displayName: String,
+    private val textKey: BiliText.Key? = null,
 ) {
-    Q260P(6, "240P 極速"),
-    Q360P(16, "360P 流暢"),
-    Q480P(32, "480P 清晰"),
-    Q720P(64, ""),
-    Q720P60(74, ""),
-    Q1080P(80, ""),
-    Q1080PPlus(112, ""),
-    Q1080P60(116, ""),
-    Q4K(120, ""),
-    HDR(125, ""),
-    Dolby(126, ""),
-    Q8K(127, ""),
+    Q260P(6, BiliText.Key.Quality240),
+    Q360P(16, BiliText.Key.Quality360),
+    Q480P(32, BiliText.Key.Quality480),
+    Q720P(64),
+    Q720P60(74),
+    Q1080P(80),
+    Q1080PPlus(112),
+    Q1080P60(116),
+    Q4K(120),
+    HDR(125),
+    Dolby(126),
+    Q8K(127),
+    ;
+
+    /** 界面文字；由 [BiliText] 按當前語言提供。 */
+    val displayName: String get() = textKey?.let { BiliText[it] } ?: ""
 }

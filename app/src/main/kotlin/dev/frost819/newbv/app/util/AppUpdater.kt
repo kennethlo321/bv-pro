@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.util
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -175,10 +177,10 @@ object AppUpdater {
     /** 俾用家睇嘅結果文字。 */
     fun message(result: Result): String =
         when (result) {
-            Result.NotConfigured -> "未設定更新來源"
-            Result.UpToDate -> "已經是最新版本"
-            is Result.Available -> "發現新版本 ${result.version}"
-            Result.Failed -> "檢查更新失敗，請稍後再試"
+            Result.NotConfigured -> str(R.string.app_updater_1)
+            Result.UpToDate -> str(R.string.app_updater_2)
+            is Result.Available -> str(R.string.app_updater_3, result.version)
+            Result.Failed -> str(R.string.app_updater_4)
         }
 
     /** 逐段比較數字版本（`2.0.1` > `2.0`）；非數字部分當 0。 */

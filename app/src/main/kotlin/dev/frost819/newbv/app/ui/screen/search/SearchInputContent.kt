@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.search
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import dev.frost819.newbv.app.ui.component.GlassIconButton as IconButton
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.search.SearchKeyword
@@ -149,7 +151,7 @@ private fun SearchInputColumn(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         cursorColor = androidx.compose.ui.graphics.Color.White,
                     ),
-                placeholder = { Text("搜尋") },
+                placeholder = { Text(str(R.string.common_30)) },
             )
             SoftKeyboard(
                 firstButtonFocusRequester = focusRequester,
@@ -189,7 +191,7 @@ private fun SearchHotwordsColumn(
         ) {
             Text(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                text = "熱搜",
+                text = str(R.string.search_input_content_1),
                 style = MaterialTheme.typography.titleLarge,
             )
             IconButton(
@@ -208,12 +210,12 @@ private fun SearchHotwordsColumn(
                 if (showHotword) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
-                        contentDescription = "收起熱搜",
+                        contentDescription = str(R.string.search_input_content_2),
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "展開熱搜",
+                        contentDescription = str(R.string.search_input_content_3),
                     )
                 }
             }
@@ -253,7 +255,7 @@ private fun SearchSuggestsColumn(
     ) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            text = "搜尋建議",
+            text = str(R.string.search_input_content_4),
             style = MaterialTheme.typography.titleLarge,
         )
         LazyColumn(
@@ -294,7 +296,7 @@ private fun SearchHistoryColumn(
         ) {
             Text(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                text = "搜尋歷史",
+                text = str(R.string.search_input_content_5),
                 style = MaterialTheme.typography.titleLarge,
             )
             Row {
@@ -305,7 +307,7 @@ private fun SearchHistoryColumn(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DeleteSweep,
-                            contentDescription = "清空全部",
+                            contentDescription = str(R.string.search_input_content_6),
                         )
                     }
                 }
@@ -316,12 +318,12 @@ private fun SearchHistoryColumn(
                     if (deleteMode) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "退出刪除模式",
+                            contentDescription = str(R.string.search_input_content_7),
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "進入刪除模式",
+                            contentDescription = str(R.string.search_input_content_8),
                         )
                     }
                 }

@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutsStore
 import dev.frost819.newbv.app.ui.component.settings.OptionDialog
 import dev.frost819.newbv.app.ui.component.settings.SettingListItem
@@ -67,38 +69,38 @@ fun AudioVideoSetting(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SettingListItem(
-            title = "預設解析度",
-            supportText = "目前：${selectedResolution.displayName}",
+            title = str(R.string.audio_video_setting_1),
+            supportText = str(R.string.audio_video_setting_2, selectedResolution.displayName),
             onClick = { showResolutionDialog = true },
         )
         SettingListItem(
-            title = "預設影片編碼",
-            supportText = "目前：${selectedVideoCodec.displayName}",
+            title = str(R.string.audio_video_setting_3),
+            supportText = str(R.string.audio_video_setting_4, selectedVideoCodec.displayName),
             onClick = { showVideoCodecDialog = true },
         )
         SettingListItem(
-            title = "預設音訊編碼",
-            supportText = "目前：${selectedAudioCodec.displayName}",
+            title = str(R.string.audio_video_setting_5),
+            supportText = str(R.string.audio_video_setting_6, selectedAudioCodec.displayName),
             onClick = { showAudioCodecDialog = true },
         )
         SettingListItem(
-            title = "預設播放速度",
-            supportText = "目前：${selectedPlaySpeed.displayName}",
+            title = str(R.string.audio_video_setting_7),
+            supportText = str(R.string.audio_video_setting_8, selectedPlaySpeed.displayName),
             onClick = { showPlaySpeedDialog = true },
         )
         SettingListItem(
-            title = "播放結束動作",
-            supportText = "目前：${selectedActionAfterPlay.displayName}",
+            title = str(R.string.audio_video_setting_9),
+            supportText = str(R.string.audio_video_setting_10, selectedActionAfterPlay.displayName),
             onClick = { showActionAfterPlayDialog = true },
         )
         SettingListItem(
-            title = "自訂播放快捷鍵",
-            supportText = "目前：${playerCustomShortcuts.size} 個綁定",
+            title = str(R.string.audio_video_setting_11),
+            supportText = str(R.string.audio_video_setting_12, playerCustomShortcuts.size),
             onClick = { showPlayerCustomShortcutsDialog = true },
         )
         SettingSwitchListItem(
-            title = "軟解影片",
-            supportText = "使用軟體解碼器（相容性更好但效能較低）",
+            title = str(R.string.audio_video_setting_13),
+            supportText = str(R.string.audio_video_setting_14),
             checked = enableSoftwareVideoDecoder,
             onCheckedChange = {
                 enableSoftwareVideoDecoder = it
@@ -106,8 +108,8 @@ fun AudioVideoSetting(modifier: Modifier = Modifier) {
             },
         )
         SettingSwitchListItem(
-            title = "播放器偵錯資訊",
-            supportText = "在播放畫面上顯示解析度、編碼、位元率等資訊",
+            title = str(R.string.audio_video_setting_15),
+            supportText = str(R.string.audio_video_setting_16),
             checked = showPlayerDebugInfo,
             onCheckedChange = {
                 showPlayerDebugInfo = it
@@ -115,8 +117,8 @@ fun AudioVideoSetting(modifier: Modifier = Modifier) {
             },
         )
         SettingSwitchListItem(
-            title = "自動選擇最優 CDN",
-            supportText = "起播前對候選節點測速並選擇最快者，失敗時自動切換；可能略微增加起播等待",
+            title = str(R.string.audio_video_setting_17),
+            supportText = str(R.string.audio_video_setting_18),
             checked = autoSelectCdn,
             onCheckedChange = {
                 autoSelectCdn = it

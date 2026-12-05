@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.util
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.core.text.HtmlCompat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -24,7 +26,7 @@ fun Int?.toWanString(): String =
             } else if (it < 10_000) {
                 it.toString()
             } else {
-                "${(it / 1000) / 10f}萬"
+                str(R.string.format_ext_1, (it / 1000) / 10f)
             }
         }.orEmpty()
 
@@ -90,10 +92,10 @@ fun Long.formatCommentTime(now: Long = System.currentTimeMillis()): String {
     val timeMs = if (this < 10_000_000_000L) this * 1000L else this
     val elapsed = (now - timeMs).coerceAtLeast(0L)
     return when {
-        elapsed < 60_000L -> "剛剛"
-        elapsed < 3_600_000L -> "${elapsed / 60_000L}分鐘前"
-        elapsed < 86_400_000L -> "${elapsed / 3_600_000L}小時前"
-        elapsed < 172_800_000L -> "昨天"
+        elapsed < 60_000L -> str(R.string.format_ext_2)
+        elapsed < 3_600_000L -> str(R.string.format_ext_3, elapsed / 60_000L)
+        elapsed < 86_400_000L -> str(R.string.format_ext_4, elapsed / 3_600_000L)
+        elapsed < 172_800_000L -> str(R.string.format_ext_5)
         else -> formatCommentDate(timeMs, now)
     }
 }

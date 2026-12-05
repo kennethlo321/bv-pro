@@ -1,5 +1,6 @@
 package dev.frost819.newbv.player
 
+import dev.frost819.newbv.core.l10n.str
 import java.util.concurrent.TimeUnit
 
 /**
@@ -31,7 +32,7 @@ fun Long.formatMinSec(): String =
  */
 fun Int.formatBitrateKbps(): String =
     if (this <= 0) {
-        "未知"
+        str(R.string.extends_1)
     } else {
         "${this / 1000} kbps"
     }

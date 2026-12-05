@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.repositories
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import dev.frost819.newbv.biliapi.http.BiliLiveHttpApi
 import dev.frost819.newbv.biliapi.http.entity.live.AreaLiveListResult
@@ -528,7 +529,7 @@ data class LiveQuality(
     val displayDesc: String
         get() =
             when {
-                isDolby -> if (desc.contains("杜比")) desc else "$desc·杜比視界"
+                isDolby -> if (desc.contains("杜比")) desc else "$desc·${BiliText[BiliText.Key.DolbyVision]}"
                 isHdr ->
                     if (desc.contains("HDR", ignoreCase = true)) {
                         desc

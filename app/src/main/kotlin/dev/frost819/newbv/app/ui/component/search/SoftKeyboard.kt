@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.search
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.core.focus.touchClickable
 
 private val keyboardKeys =
@@ -81,12 +83,12 @@ fun SoftKeyboard(
         ) {
             SoftKeyboardButton(
                 modifier = Modifier.weight(1f),
-                key = "清除",
+                key = str(R.string.soft_keyboard_1),
                 onClick = onClear,
             )
             SoftKeyboardButton(
                 modifier = Modifier.weight(1f),
-                key = "刪除",
+                key = str(R.string.soft_keyboard_2),
                 onClick = onDelete,
             )
             SoftKeyboardButton(
@@ -94,7 +96,7 @@ fun SoftKeyboard(
                     Modifier
                         .weight(1f)
                         .then(searchButtonModifier),
-                key = "搜尋",
+                key = str(R.string.common_30),
                 onClick = onSearch,
             )
         }

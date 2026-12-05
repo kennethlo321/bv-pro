@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.player
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -53,7 +55,7 @@ fun LivePlayerScreen(
     val handleBack =
         rememberDoublePressExit(
             onExit = { navController.popBackStack() },
-            message = "再按一次退出播放",
+            message = str(R.string.common_37),
         )
     BackHandler { handleBack() }
 

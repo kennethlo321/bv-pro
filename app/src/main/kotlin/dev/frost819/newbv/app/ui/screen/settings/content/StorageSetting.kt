@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +34,7 @@ import dev.frost819.newbv.app.ui.component.GlassButton as Button
 import androidx.tv.material3.MaterialTheme
 import dev.frost819.newbv.app.ui.component.GlassOutlinedButton as OutlinedButton
 import androidx.tv.material3.Switch
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.settings.SettingListItem
 import dev.frost819.newbv.app.ui.component.settings.SettingsMenuSelectItem
 import dev.frost819.newbv.app.ui.screen.settings.SettingsMenuNavItem
@@ -99,11 +101,11 @@ fun StorageSetting(modifier: Modifier = Modifier) {
             ) {
                 item {
                     SettingListItem(
-                        title = "快取上限",
+                        title = str(R.string.storage_setting_1),
                         supportText =
-                            "目前：" +
+                            str(R.string.storage_setting_2) +
                                 if (cacheThreshold == CacheManager.THRESHOLD_UNLIMITED) {
-                                    "無限制"
+                                    str(R.string.storage_setting_3)
                                 } else {
                                     "$cacheThreshold MB"
                                 },
@@ -112,8 +114,8 @@ fun StorageSetting(modifier: Modifier = Modifier) {
                 }
                 item {
                     SettingListItem(
-                        title = "自動清空快取",
-                        supportText = "開啟後快取超過閾值時自動清理",
+                        title = str(R.string.storage_setting_4),
+                        supportText = str(R.string.storage_setting_5),
                         trailingContent = {
                             Switch(
                                 checked = autoCleanEnabled,
@@ -131,15 +133,15 @@ fun StorageSetting(modifier: Modifier = Modifier) {
                 }
                 item {
                     SettingListItem(
-                        title = "清理快取",
-                        supportText = if (loading) "計算中…" else "目前：${cacheSize / CacheManager.BYTES_PER_MB} MB",
+                        title = str(R.string.storage_setting_6),
+                        supportText = if (loading) str(R.string.storage_setting_7) else str(R.string.storage_setting_8, cacheSize / CacheManager.BYTES_PER_MB),
                         onClick = { showClearDialog = true },
                     )
                 }
                 item {
                     SettingListItem(
-                        title = "清理日誌",
-                        supportText = if (loading) "計算中…" else "目前：${crashLogsSize / CacheManager.BYTES_PER_MB} MB",
+                        title = str(R.string.storage_setting_9),
+                        supportText = if (loading) str(R.string.storage_setting_7) else str(R.string.storage_setting_10, crashLogsSize / CacheManager.BYTES_PER_MB),
                         onClick = { showClearLogsDialog = true },
                     )
                 }
@@ -149,7 +151,7 @@ fun StorageSetting(modifier: Modifier = Modifier) {
 
     if (showClearDialog) {
         ConfirmClearDialog(
-            title = "清空快取",
+            title = str(R.string.storage_setting_11),
             size = cacheSize,
             onConfirm = {
                 scope.launch(Dispatchers.IO) {
@@ -164,7 +166,7 @@ fun StorageSetting(modifier: Modifier = Modifier) {
 
     if (showClearLogsDialog) {
         ConfirmClearDialog(
-            title = "清理日誌",
+            title = str(R.string.storage_setting_9),
             size = crashLogsSize,
             onConfirm = {
                 scope.launch(Dispatchers.IO) {
@@ -237,7 +239,7 @@ private fun ThresholdOptionDialog(
             ) {
                 item {
                     Text(
-                        text = "快取閾值",
+                        text = str(R.string.storage_setting_12),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
@@ -245,7 +247,7 @@ private fun ThresholdOptionDialog(
                 items(options.size) { index ->
                     val option = options[index]
                     SettingsMenuSelectItem(
-                        text = if (option == CacheManager.THRESHOLD_UNLIMITED) "無限制" else "$option MB",
+                        text = if (option == CacheManager.THRESHOLD_UNLIMITED) str(R.string.storage_setting_3) else "$option MB",
                         selected = option == selected,
                         onClick = {
                             onSelect(option)
@@ -276,13 +278,13 @@ private fun ConfirmClearDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = title) },
-        text = { Text(text = "將釋放 ${size / CacheManager.BYTES_PER_MB} MB 空間") },
+        text = { Text(text = str(R.string.storage_setting_13, size / CacheManager.BYTES_PER_MB)) },
         confirmButton = {
             Button(
                 onClick = onConfirm,
                 modifier = Modifier.touchClickable(onClick = onConfirm),
             ) {
-                Text(text = "確定")
+                Text(text = str(R.string.common_29))
             }
         },
         dismissButton = {
@@ -290,7 +292,7 @@ private fun ConfirmClearDialog(
                 onClick = onDismiss,
                 modifier = Modifier.touchClickable(onClick = onDismiss),
             ) {
-                Text(text = "取消")
+                Text(text = str(R.string.common_28))
             }
         },
     )

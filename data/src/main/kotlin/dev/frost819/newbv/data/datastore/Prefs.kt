@@ -419,6 +419,12 @@ object Prefs {
         restore = { AppLanguage.fromOrdinal(it) },
     )
 
+    /** 改介面語言並等寫入完成（之後會重新啟動 app，唔可以只係排隊寫）。 */
+    suspend fun saveAppLanguage(language: AppLanguage) {
+        appLanguage = language
+        persistMutex.withLock { dataStore.edit { it[PrefKeys.appLanguage] = language.ordinal } }
+    }
+
     // --- 存储设置（PRD 7.6） ---
 
     /** 缓存阈值（MB，0 = 无限制，默认 50 MB）。 */

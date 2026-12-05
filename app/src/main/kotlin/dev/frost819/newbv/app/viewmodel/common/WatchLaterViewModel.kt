@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.common
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -63,11 +65,11 @@ class WatchLaterViewModel
                         preferApiType = prefApiType(),
                     )
                 }.onSuccess {
-                    _effect.emit(WatchLaterEffect.ShowToast("已新增到稍後再看"))
+                    _effect.emit(WatchLaterEffect.ShowToast(str(R.string.watch_later_view_model_1)))
                 }.onFailure { error ->
                     if (error is CancellationException) throw error
                     logger.error(error) { "Failed to add to view" }
-                    _effect.emit(WatchLaterEffect.ShowToast("新增失敗：${error.message ?: "未知錯誤"}"))
+                    _effect.emit(WatchLaterEffect.ShowToast(str(R.string.watch_later_view_model_2, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }
@@ -86,11 +88,11 @@ class WatchLaterViewModel
                         preferApiType = prefApiType(),
                     )
                 }.onSuccess {
-                    _effect.emit(WatchLaterEffect.ShowToast("已移除稍後再看"))
+                    _effect.emit(WatchLaterEffect.ShowToast(str(R.string.common_39)))
                 }.onFailure { error ->
                     if (error is CancellationException) throw error
                     logger.error(error) { "Failed to delete to view" }
-                    _effect.emit(WatchLaterEffect.ShowToast("移除失敗：${error.message ?: "未知錯誤"}"))
+                    _effect.emit(WatchLaterEffect.ShowToast(str(R.string.common_40, error.message ?: str(R.string.unknown_error))))
                 }
             }
         }

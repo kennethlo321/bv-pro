@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.home
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
@@ -57,7 +59,7 @@ fun DynamicsScreen(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "請先登入",
+                text = str(R.string.dynamics_screen_1),
                 style = androidx.tv.material3.MaterialTheme.typography.displaySmall,
                 color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
             )

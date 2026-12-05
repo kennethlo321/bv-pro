@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.repositories
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.entity.user.ToViewData
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
@@ -55,7 +56,7 @@ class ToViewRepository(
                         accessKey = requireAccessToken(),
                     )
             }
-        if (!success) throw Exception("新增到稍後再看失敗：$message")
+        if (!success) throw Exception(BiliText.format(BiliText.Key.AddToViewFailed, message))
     }
 
     suspend fun delToView(
@@ -74,6 +75,6 @@ class ToViewRepository(
                         accessKey = requireAccessToken(),
                     )
             }
-        if (!success) throw Exception("刪除稍後再看失敗：$message")
+        if (!success) throw Exception(BiliText.format(BiliText.Key.DeleteToViewFailed, message))
     }
 }

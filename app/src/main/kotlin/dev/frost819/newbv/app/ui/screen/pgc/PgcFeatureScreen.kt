@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.pgc
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +62,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
@@ -196,12 +198,12 @@ private fun SeasonDetailContent(
 
             if (detail.episodes.isNotEmpty()) {
                 SeasonEpisodeRow(
-                    title = "正片",
+                    title = str(R.string.pgc_feature_screen_1),
                     episodes = detail.episodes,
                     lastPlayedCid = state.historyLastPlayedCid,
                     onClick = { episode -> viewModel.onPlayEpisode(episode) },
                     onShowListDialog = {
-                        dialogTitle = "正片"
+                        dialogTitle = str(R.string.pgc_feature_screen_1)
                         dialogEpisodes = detail.episodes
                         showEpisodeDialog = true
                     },
@@ -364,7 +366,7 @@ private fun SeasonInfoHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SeasonActionButton(
-                    text = "播放",
+                    text = str(R.string.pgc_feature_screen_2),
                     icon = Icons.Rounded.PlayArrow,
                     highlighted = true,
                     onClick = onPlay,
@@ -374,7 +376,7 @@ private fun SeasonInfoHeader(
                             .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("play") },
                 )
                 SeasonActionButton(
-                    text = if (isFollowing) "已追番" else "追番",
+                    text = if (isFollowing) str(R.string.pgc_feature_screen_3) else str(R.string.common_9),
                     icon = if (isFollowing) Icons.Rounded.Star else Icons.Outlined.StarBorder,
                     highlighted = isFollowing,
                     accentColor = MaterialTheme.colorScheme.secondary,
@@ -472,11 +474,11 @@ private fun SeasonEpisodeRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.History,
-                                contentDescription = "歷史",
+                                contentDescription = str(R.string.common_7),
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
-                                text = "上次播放到：${lastEpisode.title}",
+                                text = str(R.string.pgc_feature_screen_4, lastEpisode.title),
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         }
@@ -578,7 +580,7 @@ private fun EpisodeCard(
                     ) {
                         Text(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            text = "上次看到",
+                            text = str(R.string.pgc_feature_screen_5),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -608,7 +610,7 @@ private fun SeasonSwitcherRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "系列",
+            text = str(R.string.pgc_feature_screen_6),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 50.dp),
@@ -691,7 +693,7 @@ private fun SeasonErrorScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = message.ifBlank { "載入失敗" },
+                text = message.ifBlank { str(R.string.common_11) },
                 color = MaterialTheme.colorScheme.onSurface,
             )
             dev.frost819.newbv.app.ui.component.GlassSurface(
@@ -705,7 +707,7 @@ private fun SeasonErrorScreen(
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                    text = "重試",
+                    text = str(R.string.common_10),
                 )
             }
         }

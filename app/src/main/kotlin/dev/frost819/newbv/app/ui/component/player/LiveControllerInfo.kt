@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component.player
 
+import dev.frost819.newbv.core.l10n.str
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -45,7 +46,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.R
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.delay
@@ -198,7 +199,7 @@ private fun LiveControllerInfoTop(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "人氣 $onlineCount",
+                    text = str(R.string.live_controller_info_1, onlineCount),
                     style =
                         MaterialTheme.typography.bodySmall.copy(
                             shadow = Shadow(color = Color.Black, blurRadius = 1f),
@@ -249,17 +250,17 @@ private fun LiveControllerInfoBottom(
     ) {
         val icons =
             buildList {
-                add(LiveControllerIcon(R.drawable.play_pause_24px, "播放/暫停", onPlayPause))
-                add(LiveControllerIcon(R.drawable.baseline_refresh_24, "重新整理", onRefresh))
-                add(LiveControllerIcon(R.drawable.contact_page_24px, "UP主頁", onGoToUpPage))
+                add(LiveControllerIcon(R.drawable.play_pause_24px, str(R.string.common_13), onPlayPause))
+                add(LiveControllerIcon(R.drawable.baseline_refresh_24, str(R.string.live_controller_info_2), onRefresh))
+                add(LiveControllerIcon(R.drawable.contact_page_24px, str(R.string.common_15), onGoToUpPage))
                 add(
                     LiveControllerIcon(
                         if (danmakuEnabled) R.drawable.danmaku_on_24px else R.drawable.danmaku_off_24px,
-                        "彈幕開關",
+                        str(R.string.common_2),
                         onDanmakuSwitchChange,
                     ),
                 )
-                add(LiveControllerIcon(R.drawable.settings_24px, "開啟設定", onShowSettings))
+                add(LiveControllerIcon(R.drawable.settings_24px, str(R.string.common_14), onShowSettings))
             }
 
         // 按钮行共享玻璃板：左右移动时以弹簧动画飞到下一个按钮

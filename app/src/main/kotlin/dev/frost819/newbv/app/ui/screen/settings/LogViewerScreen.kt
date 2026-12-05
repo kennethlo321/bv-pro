@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,7 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.frost819.newbv.app.ui.component.GlassListItem as ListItem
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.viewmodel.settings.LogViewerViewModel
 import dev.frost819.newbv.core.focus.touchClickable
 import io.github.g0dkar.qrcode.QRCode
@@ -103,7 +105,7 @@ fun LogViewerScreen(
                     ),
             ) {
                 Text(
-                    text = "日誌管理",
+                    text = str(R.string.log_viewer_screen_1),
                     fontSize = 24.sp,
                 )
             }
@@ -137,7 +139,7 @@ fun LogViewerScreen(
                             selected = false,
                             onClick = { viewModel.createManualLog() },
                             headlineContent = {
-                                Text(text = "手動儲存日誌")
+                                Text(text = str(R.string.log_viewer_screen_2))
                             },
                         )
                     }
@@ -177,7 +179,7 @@ fun LogViewerScreen(
                                         .height(200.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(text = "無日誌")
+                                Text(text = str(R.string.log_viewer_screen_3))
                             }
                         }
                     }
@@ -197,7 +199,7 @@ fun LogViewerScreen(
                 ) {
                     Text(
                         modifier = Modifier.padding(16.dp),
-                        text = "瀏覽器開啟 ${uiState.serverAddress}\n或掃碼進入日誌管理",
+                        text = str(R.string.log_viewer_screen_4, uiState.serverAddress),
                         fontSize = 20.sp,
                         textAlign = TextAlign.Center,
                     )
@@ -220,7 +222,7 @@ fun LogViewerScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                if (isCreateFocused) Text(text = "正在取得連接埠……")
+                                if (isCreateFocused) Text(text = str(R.string.log_viewer_screen_5))
                                 CircularProgressIndicator()
                             }
                         }

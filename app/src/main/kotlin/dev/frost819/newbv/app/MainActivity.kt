@@ -1,6 +1,7 @@
 package dev.frost819.newbv.app
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -22,10 +23,9 @@ import dev.frost819.newbv.app.ui.component.dialog.UpdateDialog
 import dev.frost819.newbv.app.ui.navigation.AppNavHost
 import dev.frost819.newbv.app.ui.navigation.HomeRoute
 import dev.frost819.newbv.app.util.AppUpdater
-import dev.frost819.newbv.app.util.ChineseScript
-import dev.frost819.newbv.app.util.LocalAppLanguage
 import dev.frost819.newbv.core.interaction.InteractionTracker
 import dev.frost819.newbv.core.interaction.LocalInteractionTracker
+import dev.frost819.newbv.core.l10n.L10n
 import dev.frost819.newbv.core.log.Loggers
 import dev.frost819.newbv.core.theme.BVTheme
 import dev.frost819.newbv.core.theme.SystemBarsEffect
@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
  * - SplashScreen 显示
  * - 交互模式追踪（触屏/遥控器）
  * - Navigation 宿主（[AppNavHost]）
- * - 介面語言（繁／簡）+ density 从 Prefs 实时读取（只提供深色主題）
+ * - 介面語言（繁／簡）喺 [attachBaseContext] 揀資源；density 从 Prefs 实时读取（只提供深色主題）
  *
  * 所有页面通过 Navigation-Compose 导航，不启动新 Activity。
  */
@@ -52,22 +52,22 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var interactionTracker: InteractionTracker
 
+    // 介面文字跟 app 內「語言」設定，唔跟系統語言；改語言會重新啟動 app
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(L10n.wrap(newBase, Prefs.appLanguage == AppLanguage.Simplified))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
         setContent {
-            val appLanguageFlow = androidx.compose.runtime.remember { Prefs.appLanguageFlow }
-            val appLanguage by appLanguageFlow.collectAsState(initial = Prefs.appLanguage)
             val density by Prefs.densityFlow.collectAsState(initial = 2.0f)
-
-            ChineseScript.simplified = appLanguage == AppLanguage.Simplified
 
             BVTheme(density = density) {
                 SystemBarsEffect()
                 CompositionLocalProvider(
                     LocalInteractionTracker provides interactionTracker,
-                    LocalAppLanguage provides appLanguage,
                 ) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         AppNavHost(startDestination = HomeRoute)

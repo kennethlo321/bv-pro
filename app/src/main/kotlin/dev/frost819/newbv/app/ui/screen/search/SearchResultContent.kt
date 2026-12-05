@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.search
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusGroup
@@ -44,7 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.tv.material3.Icon
 import dev.frost819.newbv.app.ui.component.GlassIconButton as IconButton
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TopNav
 import dev.frost819.newbv.app.ui.component.TopNavItem
@@ -77,11 +79,11 @@ import kotlinx.coroutines.flow.filter
 
 private val searchTypeLabels =
     mapOf(
-        SearchType.Video to "影片",
-        SearchType.MediaBangumi to "番劇",
-        SearchType.MediaFt to "影視",
-        SearchType.BiliUser to "使用者",
-        SearchType.LiveRoom to "直播間",
+        SearchType.Video to str(R.string.search_result_content_1),
+        SearchType.MediaBangumi to str(R.string.common_34),
+        SearchType.MediaFt to str(R.string.common_35),
+        SearchType.BiliUser to str(R.string.search_result_content_2),
+        SearchType.LiveRoom to str(R.string.search_result_content_3),
     )
 
 private val searchTypeColumns =
@@ -351,7 +353,7 @@ fun SearchResultContent(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.FilterList,
-                    contentDescription = "篩選",
+                    contentDescription = str(R.string.common_27),
                 )
             }
         }

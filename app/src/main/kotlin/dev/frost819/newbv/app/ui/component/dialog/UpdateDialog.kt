@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.dialog
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.frost819.newbv.BuildConfig
 import dev.frost819.newbv.app.ui.component.GlassButton as Button
 import dev.frost819.newbv.app.ui.component.GlassOutlinedButton as OutlinedButton
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.util.AppUpdater
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.Job
@@ -47,9 +49,9 @@ fun UpdateDialog(
                     progress = null
                     status =
                         when {
-                            apk == null -> "下載失敗，請稍後再試"
+                            apk == null -> str(R.string.update_dialog_1)
                             AppUpdater.install(context, apk) -> null
-                            else -> "請允許本應用程式安裝未知應用程式，然後再按「立即更新」"
+                            else -> str(R.string.update_dialog_2)
                         }
                 }
         }
@@ -58,12 +60,12 @@ fun UpdateDialog(
     val p = progress
     val body =
         when {
-            p != null && p >= 0f -> "下載中… ${(p * 100).toInt()}%"
-            p != null -> "下載中…"
+            p != null && p >= 0f -> str(R.string.update_dialog_3, (p * 100).toInt())
+            p != null -> str(R.string.update_dialog_4)
             status != null -> status!!
             else ->
                 buildString {
-                    append("目前版本 ${BuildConfig.VERSION_NAME}，新版本 ${update.version}。")
+                    append(str(R.string.update_dialog_5, BuildConfig.VERSION_NAME, update.version))
                     if (update.notes.isNotBlank()) {
                         append("\n\n")
                         append(update.notes.take(400))
@@ -73,7 +75,7 @@ fun UpdateDialog(
 
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(text = "發現新版本 ${update.version}") },
+        title = { Text(text = str(R.string.update_dialog_6, update.version)) },
         text = { Text(text = body) },
         confirmButton = {
             Button(
@@ -81,7 +83,7 @@ fun UpdateDialog(
                 enabled = p == null,
                 modifier = Modifier.touchClickable(onClick = start),
             ) {
-                Text(text = if (status != null) "重試" else "立即更新")
+                Text(text = if (status != null) str(R.string.common_10) else str(R.string.update_dialog_7))
             }
         },
         dismissButton = {
@@ -89,7 +91,7 @@ fun UpdateDialog(
                 onClick = dismiss,
                 modifier = Modifier.touchClickable(onClick = dismiss),
             ) {
-                Text(text = "稍後")
+                Text(text = str(R.string.update_dialog_8))
             }
         },
     )

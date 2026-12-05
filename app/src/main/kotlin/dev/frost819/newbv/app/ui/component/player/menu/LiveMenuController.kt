@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player.menu
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
@@ -50,10 +52,10 @@ enum class LivePlayerMenuNavItem(
     val displayName: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
 ) {
-    Picture("畫質設定", Icons.Outlined.Image),
-    Line("線路選擇", Icons.Outlined.Wifi),
-    Danmaku("彈幕設定", Icons.Outlined.ClearAll),
-    DanmakuFilter("彈幕屏蔽", Icons.Outlined.Block),
+    Picture(str(R.string.common_22), Icons.Outlined.Image),
+    Line(str(R.string.live_menu_controller_1), Icons.Outlined.Wifi),
+    Danmaku(str(R.string.common_23), Icons.Outlined.ClearAll),
+    DanmakuFilter(str(R.string.common_24), Icons.Outlined.Block),
 }
 
 /**
@@ -248,7 +250,7 @@ private fun LiveMenuList(
                 PlayerTwoLevelMenu(
                     items = availableLines,
                     selected = availableLines.firstOrNull { it.order == currentLine },
-                    itemLabel = { "線路 ${it.order}" },
+                    itemLabel = { str(R.string.live_menu_controller_2, it.order) },
                     onItemSelected = { onLineChange(it.order) },
                     navFocusRequester = navFocusRequester,
                     onFocusStateChange = onFocusStateChange,

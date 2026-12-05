@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import dev.frost819.newbv.data.datastore.PersonalTopNavItem
 
 /**
@@ -15,9 +17,9 @@ data class PersonalTabItem(
 ) : TopNavItem {
     override val displayName: String =
         when (item) {
-            PersonalTopNavItem.ToView -> "稍後再看"
-            PersonalTopNavItem.History -> "歷史"
-            PersonalTopNavItem.Favorite -> "收藏"
-            PersonalTopNavItem.FollowingSeason -> "追番"
+            PersonalTopNavItem.ToView -> str(R.string.common_6)
+            PersonalTopNavItem.History -> str(R.string.common_7)
+            PersonalTopNavItem.Favorite -> str(R.string.common_8)
+            PersonalTopNavItem.FollowingSeason -> str(R.string.common_9)
         }
 }

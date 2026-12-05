@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +38,7 @@ import dev.frost819.newbv.app.ui.component.GlassButton as Button
 import dev.frost819.newbv.app.ui.component.GlassListItem as ListItem
 import androidx.tv.material3.MaterialTheme
 import dev.frost819.newbv.app.ui.component.GlassOutlinedButton as OutlinedButton
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcut
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutAction
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutCatalog
@@ -186,7 +188,7 @@ private fun MainStage(
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 Text(
-                    text = "自訂快捷鍵",
+                    text = str(R.string.player_custom_shortcuts_dialog_1),
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 LazyColumn(
@@ -200,7 +202,7 @@ private fun MainStage(
                     if (shortcuts.isEmpty()) {
                         item {
                             Text(
-                                text = "暫無自訂快捷鍵，點擊下方按鈕新增",
+                                text = str(R.string.player_custom_shortcuts_dialog_2),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -230,16 +232,16 @@ private fun MainStage(
                     Button(
                         onClick = onAdd,
                         modifier = Modifier.touchClickable(onClick = onAdd),
-                    ) { Text("新增") }
+                    ) { Text(str(R.string.player_custom_shortcuts_dialog_3)) }
                     OutlinedButton(
                         onClick = onClear,
                         enabled = shortcuts.isNotEmpty(),
                         modifier = Modifier.touchClickable(onClick = { if (shortcuts.isNotEmpty()) onClear() }),
-                    ) { Text("清空") }
+                    ) { Text(str(R.string.player_custom_shortcuts_dialog_4)) }
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.touchClickable(onClick = onDismiss),
-                    ) { Text("關閉") }
+                    ) { Text(str(R.string.common_20)) }
                 }
             }
         }
@@ -289,7 +291,7 @@ private fun CaptureKeyStage(
                         },
             ) {
                 Text(
-                    text = "按下要綁定的按鍵…\n（按返回鍵取消）",
+                    text = str(R.string.player_custom_shortcuts_dialog_5),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -320,7 +322,7 @@ private fun PickActionStage(
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 Text(
-                    text = "選擇動作 — ${PlayerCustomShortcutKeys.getDisplayName(keyCode)}",
+                    text = str(R.string.player_custom_shortcuts_dialog_6, PlayerCustomShortcutKeys.getDisplayName(keyCode)),
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 LazyColumn(
@@ -351,7 +353,7 @@ private fun PickActionStage(
                         OutlinedButton(
                             onClick = onRemove,
                             modifier = Modifier.touchClickable(onClick = onRemove),
-                        ) { Text("移除綁定") }
+                        ) { Text(str(R.string.player_custom_shortcuts_dialog_7)) }
                     }
                 }
             }
@@ -421,7 +423,7 @@ private fun ConfirmClearStage(
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 Text(
-                    text = "清空所有快捷鍵？",
+                    text = str(R.string.player_custom_shortcuts_dialog_8),
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Row(
@@ -434,11 +436,11 @@ private fun ConfirmClearStage(
                     Button(
                         onClick = onConfirm,
                         modifier = Modifier.touchClickable(onClick = onConfirm),
-                    ) { Text("確定") }
+                    ) { Text(str(R.string.common_29)) }
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.touchClickable(onClick = onDismiss),
-                    ) { Text("取消") }
+                    ) { Text(str(R.string.common_28)) }
                 }
             }
         }

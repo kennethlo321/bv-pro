@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player.menu
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.frost819.newbv.app.ui.component.player.menu.component.CheckBoxMenuList
@@ -133,7 +135,7 @@ fun DanmakuMenuList(
             VideoPlayerDanmakuMenuItem.Mask ->
                 RadioMenuList(
                     modifier = itemModifier,
-                    items = listOf("關閉", "開啟"),
+                    items = listOf(str(R.string.common_20), str(R.string.danmaku_menu_1)),
                     selected = if (currentMaskEnabled) 1 else 0,
                     onSelectedChanged = { onDanmakuMaskChange(it == 1) },
                     onFocusBackToParent = backToMenu,
@@ -174,7 +176,7 @@ fun DanmakuFilterMenuList(
             VideoPlayerDanmakuFilterMenuItem.BlockColorful ->
                 RadioMenuList(
                     modifier = itemModifier,
-                    items = listOf("關閉", "開啟"),
+                    items = listOf(str(R.string.common_20), str(R.string.danmaku_menu_1)),
                     selected = if (currentBlockColorfulEnabled) 1 else 0,
                     onSelectedChanged = { onDanmakuBlockColorfulEnabledChange(it == 1) },
                     onFocusBackToParent = backToMenu,
@@ -183,7 +185,7 @@ fun DanmakuFilterMenuList(
             VideoPlayerDanmakuFilterMenuItem.BlockRepeat ->
                 RadioMenuList(
                     modifier = itemModifier,
-                    items = listOf("關閉", "開啟"),
+                    items = listOf(str(R.string.common_20), str(R.string.danmaku_menu_1)),
                     selected = if (currentBlockRepeatEnabled) 1 else 0,
                     onSelectedChanged = { onDanmakuBlockRepeatEnabledChange(it == 1) },
                     onFocusBackToParent = backToMenu,
@@ -194,8 +196,8 @@ fun DanmakuFilterMenuList(
                     modifier = itemModifier,
                     items =
                         listOf(
-                            "關閉",
-                            if (userFilterRuleCount > 0) "開啟（$userFilterRuleCount 條）" else "開啟",
+                            str(R.string.common_20),
+                            if (userFilterRuleCount > 0) str(R.string.danmaku_menu_2, userFilterRuleCount) else str(R.string.danmaku_menu_1),
                         ),
                     selected = if (currentBlockByUserFilterEnabled) 1 else 0,
                     onSelectedChanged = { onDanmakuBlockByUserFilterEnabledChange(it == 1) },
@@ -205,7 +207,7 @@ fun DanmakuFilterMenuList(
             VideoPlayerDanmakuFilterMenuItem.AiCloudLevel ->
                 RadioMenuList(
                     modifier = itemModifier,
-                    items = listOf("關閉", "弱", "中", "強", "極強"),
+                    items = listOf(str(R.string.common_20), str(R.string.danmaku_menu_3), str(R.string.danmaku_menu_4), str(R.string.danmaku_menu_5), str(R.string.danmaku_menu_6)),
                     selected = aiLevelToPresetIndex(currentAiCloudLevel),
                     onSelectedChanged = { onDanmakuAiCloudLevelChange(DanmakuState.AI_LEVEL_PRESETS[it]) },
                     onFocusBackToParent = backToMenu,
@@ -275,8 +277,8 @@ private fun handleDanmakuTypeChange(
 private val DanmakuType.displayName: String
     get() =
         when (this) {
-            DanmakuType.All -> "全部"
-            DanmakuType.Top -> "頂部"
-            DanmakuType.Rolling -> "滾動"
-            DanmakuType.Bottom -> "底部"
+            DanmakuType.All -> str(R.string.common_21)
+            DanmakuType.Top -> str(R.string.danmaku_menu_7)
+            DanmakuType.Rolling -> str(R.string.danmaku_menu_8)
+            DanmakuType.Bottom -> str(R.string.danmaku_menu_9)
         }

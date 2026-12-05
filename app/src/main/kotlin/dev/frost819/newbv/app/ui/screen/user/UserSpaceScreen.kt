@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.user
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +39,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
@@ -229,7 +231,7 @@ private fun UserSpaceHeader(
         Spacer(modifier = Modifier.width(16.dp))
 
         UpActionButton(
-            text = if (state.isFollowing) "已關注" else "關注",
+            text = if (state.isFollowing) str(R.string.common_32) else str(R.string.common_3),
             icon = if (state.isFollowing) Icons.Rounded.PersonAdd else Icons.Outlined.PersonAdd,
             highlighted = state.isFollowing,
             onClick = onToggleFollow,

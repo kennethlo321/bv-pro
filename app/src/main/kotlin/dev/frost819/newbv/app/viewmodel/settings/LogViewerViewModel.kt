@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.viewmodel.settings
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -171,9 +173,9 @@ class LogViewerViewModel
          */
         fun getLogTypeDisplayName(file: File): String =
             when {
-                file.name.startsWith(CrashHandler.MANUAL_LOG_PREFIX) -> "手動日誌"
-                file.name.startsWith(CrashHandler.CRASH_LOG_PREFIX) -> "崩潰日誌"
-                else -> "未知"
+                file.name.startsWith(CrashHandler.MANUAL_LOG_PREFIX) -> str(R.string.log_viewer_view_model_1)
+                file.name.startsWith(CrashHandler.CRASH_LOG_PREFIX) -> str(R.string.log_viewer_view_model_2)
+                else -> str(R.string.log_viewer_view_model_3)
             }
     }
 

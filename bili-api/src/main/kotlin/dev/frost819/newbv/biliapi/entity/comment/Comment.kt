@@ -1,5 +1,6 @@
 package dev.frost819.newbv.biliapi.entity.comment
 
+import dev.frost819.newbv.biliapi.util.BiliText
 import bilibili.main.community.reply.v1.ReplyInfo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -71,7 +72,7 @@ data class Comment(
                 mid = mid,
                 rootRpid = json.long("root", 0L),
                 parentRpid = json.long("parent", 0L),
-                userName = member?.string("uname") ?: "未知使用者",
+                userName = member?.string("uname") ?: BiliText[BiliText.Key.UnknownUser],
                 avatar = member?.string("avatar") ?: member?.string("face") ?: "",
                 level = levelInfo?.int("current_level", 0) ?: 0,
                 message = content?.string("message") ?: json.string("content") ?: "",

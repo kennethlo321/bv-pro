@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component.videocard
 
+import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.app.ui.component.rememberGlassFocusProgress
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.component.GLASS_FOCUS_SCALE
@@ -99,10 +100,10 @@ fun SmallVideoCard(
     // 按显示顺序排列；第一个按钮接收焦点
     val actions =
         listOfNotNull(
-            onRemoveWatchLater?.let { CardAction(R.drawable.remove_from_list, "移除稍後再看", it) },
-            onAddWatchLater?.let { CardAction(R.drawable.add_to_list, "稍後再看", it) },
-            onGoToDetailPage?.let { CardAction(R.drawable.info_24px, "詳情", it) },
-            onGoToUpPage?.let { CardAction(R.drawable.contact_page_24px, "UP主主頁", it) },
+            onRemoveWatchLater?.let { CardAction(R.drawable.remove_from_list, str(R.string.small_video_card_1), it) },
+            onAddWatchLater?.let { CardAction(R.drawable.add_to_list, str(R.string.common_6), it) },
+            onGoToDetailPage?.let { CardAction(R.drawable.info_24px, str(R.string.small_video_card_2), it) },
+            onGoToUpPage?.let { CardAction(R.drawable.contact_page_24px, str(R.string.small_video_card_3), it) },
         )
     val openActions = {
         if (actions.isNotEmpty()) {

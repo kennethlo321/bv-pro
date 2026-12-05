@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.settings.OptionDialog
@@ -58,21 +60,21 @@ fun OtherSetting(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SettingListItem(
-            title = "API 選擇",
-            supportText = "目前：${selectedApi.displayName}",
+            title = str(R.string.other_setting_1),
+            supportText = str(R.string.other_setting_2, selectedApi.displayName),
             onClick = { showPreferedApiDialog = true },
         )
 
         SettingListItem(
-            title = "IP 版本",
-            supportText = "目前：${selectedIpFamily.displayName}；經常載入失敗時可嘗試切換",
+            title = str(R.string.other_setting_3),
+            supportText = str(R.string.other_setting_4, selectedIpFamily.displayName),
             onClick = { showIpFamilyDialog = true },
         )
 
         SettingListItem(
             modifier = screenFocusSaver?.let { Modifier.focusSaverItem(it, "content_log_viewer") } ?: Modifier,
-            title = "查看日誌",
-            supportText = "查看崩潰日誌和應用日誌，支援掃碼下載",
+            title = str(R.string.other_setting_5),
+            supportText = str(R.string.other_setting_6),
             onClick = onNavigateToLogViewer,
         )
     }

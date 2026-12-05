@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import dev.frost819.newbv.core.l10n.str
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -24,7 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.BuildConfig
 import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.component.FocusSaver
@@ -105,16 +106,16 @@ fun InfoSetting(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        InfoRow("應用程式", "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}")
-        InfoRow("廠商", Build.MANUFACTURER)
-        InfoRow("型號", "${Build.MODEL} (${Build.PRODUCT})")
-        InfoRow("系統", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        InfoRow("螢幕", "${screenInfo.first}×${screenInfo.second} @ ${String.format("%.1f", screenInfo.third)} fps")
+        InfoRow(str(R.string.info_setting_1), "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}")
+        InfoRow(str(R.string.info_setting_2), Build.MANUFACTURER)
+        InfoRow(str(R.string.info_setting_3), "${Build.MODEL} (${Build.PRODUCT})")
+        InfoRow(str(R.string.info_setting_4), "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        InfoRow(str(R.string.info_setting_5), "${screenInfo.first}×${screenInfo.second} @ ${String.format("%.1f", screenInfo.third)} fps")
         if (Build.VERSION.SDK_INT >= 31) {
             InfoRow("SOC", "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}")
         }
-        InfoRow("記憶體", "可用 ${memoryInfo.first} / 總共 ${memoryInfo.second}")
-        InfoRow("儲存", "可用 ${storageInfo.first} / 總共 ${storageInfo.second}")
+        InfoRow(str(R.string.info_setting_6), str(R.string.info_setting_7, memoryInfo.first, memoryInfo.second))
+        InfoRow(str(R.string.info_setting_8), str(R.string.info_setting_9, storageInfo.first, storageInfo.second))
 
         val buttonModifier = screenFocusSaver?.let { Modifier.focusSaverItem(it, "content_media_codec") } ?: Modifier
         var update by remember { mutableStateOf<AppUpdater.Result.Available?>(null) }
@@ -137,13 +138,13 @@ fun InfoSetting(
                 onClick = onOpenMediaCodec,
                 modifier = buttonModifier.touchClickable(onClick = onOpenMediaCodec),
             ) {
-                Text(text = "編解碼資訊")
+                Text(text = str(R.string.common_38))
             }
             Button(
                 onClick = checkUpdate,
                 modifier = Modifier.touchClickable(onClick = checkUpdate),
             ) {
-                Text(text = "檢查更新")
+                Text(text = str(R.string.info_setting_10))
             }
         }
     }

@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component.player
 
+import dev.frost819.newbv.core.l10n.str
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -55,7 +56,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.state.player.SeekerState
 import dev.frost819.newbv.app.util.VideoShotImageCache
@@ -244,7 +245,7 @@ fun ControllerVideoInfoTop(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "${onlineWatching}人正在看",
+                    text = str(R.string.controller_video_info_1, onlineWatching),
                     style =
                         MaterialTheme.typography.bodySmall.copy(
                             shadow = Shadow(color = Color.Black, blurRadius = 1f),
@@ -418,38 +419,38 @@ fun ControllerVideoInfoBottom(
         // 操作按钮行
         val icons =
             buildList {
-                add(ControllerIcon(R.drawable.play_pause_24px, "播放/暫停", onPlayPause))
+                add(ControllerIcon(R.drawable.play_pause_24px, str(R.string.common_13), onPlayPause))
                 add(
                     ControllerIcon(
                         if (danmakuEnabled) R.drawable.danmaku_on_24px else R.drawable.danmaku_off_24px,
-                        "彈幕開關",
+                        str(R.string.common_2),
                         onDanmakuSwitchChange,
                     ),
                 )
-                add(ControllerIcon(R.drawable.settings_24px, "開啟設定", onShowSettings))
+                add(ControllerIcon(R.drawable.settings_24px, str(R.string.common_14), onShowSettings))
                 if (!isPgc) {
-                    add(ControllerIcon(R.drawable.info_24px, "影片資訊", onGoToVideoInfo))
-                    add(ControllerIcon(R.drawable.contact_page_24px, "UP主頁", onGoToUpPage))
-                    add(ControllerIcon(R.drawable.related_videos_24px, "相關影片", onShowRelatedVideos))
+                    add(ControllerIcon(R.drawable.info_24px, str(R.string.controller_video_info_2), onGoToVideoInfo))
+                    add(ControllerIcon(R.drawable.contact_page_24px, str(R.string.common_15), onGoToUpPage))
+                    add(ControllerIcon(R.drawable.related_videos_24px, str(R.string.common_16), onShowRelatedVideos))
                 }
                 add(
                     ControllerIcon(
                         if (isLooping) R.drawable.repeat_one_on_24px else R.drawable.repeat_one_24px,
-                        "循環播放",
+                        str(R.string.controller_video_info_3),
                         onToggleLoop,
                     ),
                 )
                 add(
                     ControllerIcon(
                         icon = R.drawable.interaction_24px,
-                        description = "互動",
+                        description = str(R.string.controller_video_info_4),
                         action = onShowInteraction,
                     ),
                 )
                 add(
                     ControllerIcon(
                         icon = R.drawable.comment,
-                        description = "評論",
+                        description = str(R.string.common_17),
                         action = onShowComments,
                     ),
                 )

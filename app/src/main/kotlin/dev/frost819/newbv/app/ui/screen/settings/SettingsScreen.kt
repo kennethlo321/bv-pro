@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.frost819.newbv.app.ui.component.GlassListItem as ListItem
 import androidx.tv.material3.MaterialTheme
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
@@ -324,9 +326,9 @@ private fun SettingsMenuButton(
 enum class SettingsMenuNavItem(
     val displayName: String,
 ) {
-    AudioVideo("播放設定"),
-    UI("介面設定"),
-    Other("更多設定"),
-    Storage("儲存管理"),
-    Info("裝置資訊"),
+    AudioVideo(str(R.string.settings_screen_1)),
+    UI(str(R.string.settings_screen_2)),
+    Other(str(R.string.settings_screen_3)),
+    Storage(str(R.string.settings_screen_4)),
+    Info(str(R.string.settings_screen_5)),
 }

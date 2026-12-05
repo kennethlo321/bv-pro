@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.search
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import dev.frost819.newbv.app.ui.text.Text
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.core.focus.touchClickable
 
@@ -70,7 +72,7 @@ fun UpCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = sign.ifBlank { "這個人很神秘" },
+                text = sign.ifBlank { str(R.string.common_31) },
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

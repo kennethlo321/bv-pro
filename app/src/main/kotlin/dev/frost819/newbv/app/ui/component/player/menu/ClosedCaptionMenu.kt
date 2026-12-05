@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.ui.component.player.menu
 
+import dev.frost819.newbv.core.l10n.str
+import dev.frost819.newbv.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.frost819.newbv.app.ui.component.player.menu.component.PlayerThreeLevelMenu
@@ -105,7 +107,7 @@ fun ClosedCaptionMenuList(
  * @return 菜单显示文案；[Subtitle.id] 为 -1 的占位轨道显示「关闭」
  */
 internal fun Subtitle.toMenuLabel(): String {
-    if (id == -1L) return "關閉"
+    if (id == -1L) return str(R.string.common_20)
 
     val languageName =
         langDoc
