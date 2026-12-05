@@ -96,6 +96,8 @@ APK 在 `app\build\outputs\apk\release\`。
 
 ## 推荐：Glass Pro Launcher
 
+<a href="https://github.com/kennethlo321/glass-pro-launcher"><img src="https://raw.githubusercontent.com/kennethlo321/glass-pro-launcher/main/docs/banner.png" alt="Glass Pro Launcher" width="240"></a>
+
 [Glass Pro Launcher](https://github.com/kennethlo321/glass-pro-launcher) 是同一作者的电视主屏幕：Apple TV 风格的简洁界面，没有广告，可以隐藏应用、自定义图标和名称，安装后不需要电脑。界面和 BV Pro 一样是玻璃风格。
 
 ## 致谢
