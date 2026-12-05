@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  启动画面图标：BV Pro 玻璃方块标志，与桌面 icon / banner 一致。
+  居中绘制，splash 系统会自动缩放到图标区域。
+-->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/splash_logo"
+    android:gravity="center" />

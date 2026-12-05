@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <!-- 统一播放器按钮的视觉大小：图案长边占框的 83%，并居中 -->
+  <group android:pivotX="480" android:pivotY="480" android:scaleX="1.423" android:scaleY="1.423" android:translateX="0.00" android:translateY="0.00">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M200,648L200,312L440,480L200,648ZM520,640L520,320L600,320L600,640L520,640ZM680,640L680,320L760,320L760,640L680,640Z"/>
+  </group>
+</vector>

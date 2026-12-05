@@ -1,0 +1,17 @@
+# newBV 自身代码的 Baseline Profile（手写通配规则）。
+#
+# Compose、Media3、Coil 等库自带 Baseline Profile，构建时会合并进 APK；
+# 这里补上应用自身的界面与公共模块，让首次启动和首次滚动列表就走 AOT 编译代码，
+# 不必等 ART 在后台慢慢收集热点（电视 CPU 较弱，效果更明显）。
+# 安装后由 androidx.profileinstaller 写入，sideload 安装同样生效。
+#
+# 以后可用 Macrobenchmark 生成更精确的规则替换这里的通配。
+
+HSPLdev/frost819/newbv/app/**->**(**)**
+Ldev/frost819/newbv/app/**;
+HSPLdev/frost819/newbv/core/**->**(**)**
+Ldev/frost819/newbv/core/**;
+HSPLdev/frost819/newbv/data/**->**(**)**
+Ldev/frost819/newbv/data/**;
+HSPLcoil3/**->**(**)**
+Lcoil3/**;

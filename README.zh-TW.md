@@ -1,0 +1,110 @@
+<div align="center">
+
+<img src="icon.png" width="160" alt="BV Pro 圖示"/>
+
+# BV Pro
+
+**Android TV 上的嗶哩嗶哩第三方用戶端**
+
+[简体中文](README.md) | 繁體中文
+
+</div>
+
+---
+
+BV Pro 基於 [newBV](https://github.com/Frost819/newBV)（[BV](https://github.com/aaa1115910/bv) 的架構重構版）修改，
+使用 Jetpack Compose 開發，支援 Android 5.0 以上（minSdk 21）的電視和電視棒。
+
+BV Pro 與嗶哩嗶哩官方無關，不支援在中國大陸地區使用。
+
+## 功能
+
+- **影片與番劇**：推薦、熱門、分區、番劇與影視、搜尋、歷史、稍後再看、收藏、UP 主空間
+- **直播**：直播首頁、HLS / FLV 播放與線路切換、即時彈幕與人氣
+- **評論**：詳情頁評論預覽、樓中樓、按讚，播放中也能看評論
+- **彈幕**：分段載入、大小 / 顯示區域 / 防遮擋 / 合併重複彈幕可調
+- **播放器**：按讚、投幣、收藏快捷鍵（長按一鍵三連），可自訂按鍵，起播自動降檔
+- **介面**：深色玻璃風格，繁體 / 簡體中文切換（Android 10 以上）
+- **快取**：快取上限可調，超出後自動清理
+- **自動更新**：每天第一次開啟時在背景檢查 GitHub Release，有新版本就彈窗，一鍵下載安裝
+
+## 相比 newBV 1.2.2 的改進
+
+### 播放更穩定
+
+- 網路逾時或斷線時，先在同一條線路等 1 秒重試，再切換到備用線路
+- 播放網址過期（約 2 小時失效）時自動重新取得，從原來的位置繼續播放
+- 卡住的線路約 12 秒就放棄並切換（原來約 43 秒）
+- 點播影片按 16 MB 分段讀取，避免 Akamai 線路回傳 403
+- 即使關閉「自動選擇 CDN」，網路出錯時也會嘗試備用線路
+- 錯誤畫面按 OK 即可重試
+- 主 API、直播 API、登入 API 統一重試：連線失敗最多重試 2 次；逾時和伺服器錯誤只重試讀取類請求，按讚、投幣、發彈幕不會重複送出
+
+### 玻璃風格介面
+
+- 玻璃焦點框、玻璃頂部標籤、文字側欄（按 OK 自動隱藏）
+- 設定頁、播放器選單、詳情頁、評論、搜尋頁統一使用玻璃焦點
+- 播放器按鈕圖示大小統一，控制列下方加深色遮罩
+- 只提供深色主題，可切換繁體 / 簡體中文
+
+### 更流暢
+
+- 重寫影片卡片，減少每幀的 GPU 工作和重複繪製
+- 只開啟按鍵類輔助功能（例如 Glass Pro Launcher 的主頁鍵）時，略過 Compose 的無障礙處理
+- 分類頁首次載入只顯示一個置中的「載入中」
+
+### 設定
+
+- 左右兩欄對稱版面，「關於」合併到裝置資訊
+- 新預設值：AV1 編碼、彈幕大小 0.8、顯示區域 15%、防遮擋和合併重複彈幕開啟、快取上限 50 MB、簡體中文
+- 「顯示影片詳情」預設關閉
+
+### 其他
+
+- 每天自動檢查更新，有新版本彈窗提示
+- 修復原有約 600 個在 JDK 25 / Windows 上失敗的單元測試，現在 1,787 個測試全部通過
+
+## 安裝
+
+在 [Releases](../../releases) 下載 APK，用 adb 安裝到電視：
+
+```powershell
+adb connect <電視 IP>:5555
+adb install -r BV-Pro.apk
+```
+
+安裝套件名稱為 `com.bvpro`。
+
+## 自動更新
+
+- App 讀取本倉庫最新 Release 的 tag（例如 `v2.0.1`），比目前版本新，並附有 `.apk` 就彈窗提示。
+- 不需要任何 token，App 直接讀取本倉庫公開的 Release。
+- 第一次在 App 內更新時，系統會要求允許 BV Pro「安裝不明應用程式」。
+
+## 建置
+
+需要 JDK 17 以上和 Android SDK（compileSdk 36）。
+
+1. 把 `local.properties.template` 複製為 `local.properties`，填好 `sdk.dir`。
+2. 建置：
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+APK 在 `app\build\outputs\apk\release\`。
+
+## 推薦：Glass Pro Launcher
+
+[Glass Pro Launcher](https://github.com/kennethlo321/glass-pro-launcher) 是同一作者的電視主畫面：Apple TV 風格的簡潔介面，沒有廣告，可以隱藏應用程式、自訂圖示和名稱，安裝後不需要電腦。介面和 BV Pro 一樣是玻璃風格。
+
+## 致謝
+
+- [aaa1115910/bv](https://github.com/aaa1115910/bv)：原版 BV
+- [Frost819/newBV](https://github.com/Frost819/newBV)：BV 的架構重構版，BV Pro 的直接上游
+- [cat3399/blbl](https://github.com/cat3399/blbl)：部分實作（彈幕分段載入等）參考自該專案
+- [Frost819/AkDanmaku](https://github.com/Frost819/AkDanmaku)：彈幕渲染引擎
+
+## 授權
+
+[MIT](LICENSE) © aaa1115910, Frost819
