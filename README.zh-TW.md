@@ -17,6 +17,39 @@ BV Pro 基於 [newBV](https://github.com/Frost819/newBV)（[BV](https://github.c
 
 BV Pro 與嗶哩嗶哩官方無關，不支援在中國大陸地區使用。
 
+<p align="center"><img src="docs/screenshots/home.jpg" width="100%" alt="首頁推薦"></p>
+
+## 介面一覽
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/rail.jpg" alt="左側欄"><br><sub><b>左側欄</b>：在內容最左邊再按一下左鍵就會滑出，選好按 OK 自動收起</sub></td>
+<td width="50%"><img src="docs/screenshots/category.jpg" alt="分類"><br><sub><b>分類</b>：頂部玻璃標籤切換分區，焦點卡片放大並加玻璃邊框</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/player.jpg" alt="播放器"><br><sub><b>播放器</b>：按下鍵顯示進度條和控制列，下方加深色遮罩，圖示大小統一</sub></td>
+<td><img src="docs/screenshots/menu.jpg" alt="播放選單"><br><sub><b>播放選單</b>：按選單鍵或長按 OK，調倍速、畫質、彈幕、字幕</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/language.jpg" alt="介面設定"><br><sub><b>介面設定</b>：「語言」可切換繁體 / 簡體中文，切換後 App 自動重新啟動</sub></td>
+<td><img src="docs/screenshots/traditional.jpg" alt="繁體介面"><br><sub><b>繁體介面</b>：切換成繁體中文後的裝置資訊頁，全部文字都有獨立翻譯</sub></td>
+</tr>
+</table>
+
+## 遙控器操作
+
+| 位置 | 按鍵 | 作用 |
+| --- | --- | --- |
+| 主頁 | 在內容最左邊按左鍵 | 打開左側欄（帳戶、搜尋、足跡、主頁、分類、節目、直播、設定） |
+| 左側欄 | OK | 打開所選頁面，側欄自動收起 |
+| 主頁 | 返回鍵按兩次 | 退出 App |
+| 播放中 | OK | 暫停 / 繼續 |
+| 播放中 | 下鍵 | 顯示進度條和控制列 |
+| 播放中 | 左 / 右鍵 | 快退 / 快進 |
+| 播放中 | 上鍵 | 選集和相關影片 |
+| 播放中 | 選單鍵，或長按 OK | 播放選單（倍速、畫質、彈幕、字幕） |
+| 播放中 | 返回鍵按兩次 | 退出播放 |
+
 ## 功能
 
 - **影片與番劇**：推薦、熱門、分區、番劇與影視、搜尋、歷史、稍後再看、收藏、UP 主空間

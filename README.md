@@ -17,6 +17,39 @@ BV Pro 基于 [newBV](https://github.com/Frost819/newBV)（[BV](https://github.c
 
 BV Pro 与哔哩哔哩官方无关，不支持在中国大陆地区使用。
 
+<p align="center"><img src="docs/screenshots/home.jpg" width="100%" alt="首页推荐"></p>
+
+## 界面一览
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/rail.jpg" alt="左侧栏"><br><sub><b>左侧栏</b>：在内容最左边再按一下左键就会滑出，选好按 OK 自动收起</sub></td>
+<td width="50%"><img src="docs/screenshots/category.jpg" alt="分类"><br><sub><b>分类</b>：顶部玻璃标签切换分区，焦点卡片放大并加玻璃边框</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/player.jpg" alt="播放器"><br><sub><b>播放器</b>：按下键显示进度条和控制栏，下方加深色遮罩，图标大小统一</sub></td>
+<td><img src="docs/screenshots/menu.jpg" alt="播放菜单"><br><sub><b>播放菜单</b>：按菜单键或长按 OK，调倍速、画质、弹幕、字幕</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/language.jpg" alt="界面设置"><br><sub><b>界面设置</b>：「语言」可切换繁体 / 简体中文，切换后 App 自动重新启动</sub></td>
+<td><img src="docs/screenshots/traditional.jpg" alt="繁体界面"><br><sub><b>繁体界面</b>：切换成繁体中文后的设备信息页，全部文字都有独立翻译</sub></td>
+</tr>
+</table>
+
+## 遥控器操作
+
+| 位置 | 按键 | 作用 |
+| --- | --- | --- |
+| 主页 | 在内容最左边按左键 | 打开左侧栏（账户、搜索、足迹、主页、分类、节目、直播、设置） |
+| 左侧栏 | OK | 打开所选页面，侧栏自动收起 |
+| 主页 | 返回键按两次 | 退出 App |
+| 播放中 | OK | 暂停 / 继续 |
+| 播放中 | 下键 | 显示进度条和控制栏 |
+| 播放中 | 左 / 右键 | 快退 / 快进 |
+| 播放中 | 上键 | 选集和相关视频 |
+| 播放中 | 菜单键，或长按 OK | 播放菜单（倍速、画质、弹幕、字幕） |
+| 播放中 | 返回键按两次 | 退出播放 |
+
 ## 功能
 
 - **视频与番剧**：推荐、热门、分区、番剧与影视、搜索、历史、稍后再看、收藏、UP 主空间
