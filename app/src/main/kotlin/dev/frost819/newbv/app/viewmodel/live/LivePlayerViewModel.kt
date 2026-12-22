@@ -35,6 +35,7 @@ import dev.frost819.newbv.player.VideoPlayerListener
 import dev.frost819.newbv.player.VideoPlayerOptions
 import dev.frost819.newbv.player.impl.exo.ExoMediaPlayer
 import dev.frost819.newbv.player.impl.exo.ExoPlayerFactory
+import dev.frost819.newbv.player.isNetworkError
 import dev.frost819.newbv.player.toPlaybackErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +79,10 @@ class LivePlayerViewModel
 
         private var wsJob: Job? = null
         private var debugInfoJob: Job? = null
+        private var reloadJob: Job? = null
         private var danmakuIdCounter = 0L
+        private val attemptedLineOrders = mutableSetOf<Int>()
+        private var streamReloaded = false
 
         private val _debugInfo = MutableStateFlow("")
 
@@ -90,6 +94,7 @@ class LivePlayerViewModel
             object : VideoPlayerListener {
                 override fun onError(error: Exception) {
                     logger.error(error) { "Live player error" }
+                    if (error.isNetworkError() && recoverFromNetworkError()) return
                     failPlayback(error.toPlaybackErrorMessage())
                 }
 
@@ -105,6 +110,9 @@ class LivePlayerViewModel
                 }
 
                 override fun onReady() {
+                    // 起播成功：重置线路回退与刷新计数，之后再出错可再次自救
+                    attemptedLineOrders.clear()
+                    streamReloaded = false
                     _uiState.update {
                         it.copy(playerState = LivePlayerState.Playing, isBuffering = false)
                     }
@@ -162,10 +170,12 @@ class LivePlayerViewModel
                     userAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
                     referer = "https://live.bilibili.com",
                 )
-            videoPlayer = exoPlayerFactory.create(context, options)
-            videoPlayer?.setPlayerEventListener(videoPlayerListener)
-            videoPlayer?.initPlayer()
-            videoPlayer?.setOptions()
+            videoPlayer?.release()
+            // ExoMediaPlayer 构造时已调用 initPlayer()，勿重复调用以免泄漏旧实例
+            val player = exoPlayerFactory.create(context.applicationContext, options)
+            player.setPlayerEventListener(videoPlayerListener)
+            player.setOptions()
+            videoPlayer = player
         }
 
         /**
@@ -198,8 +208,12 @@ class LivePlayerViewModel
         }
 
         private fun loadLiveInternal(roomId: Long) {
-            viewModelScope.launch {
-                _uiState.update { it.copy(playerState = LivePlayerState.Loading, isBuffering = true) }
+            attemptedLineOrders.clear()
+            streamReloaded = false
+            reloadJob?.cancel()
+            reloadJob =
+                viewModelScope.launch {
+                    _uiState.update { it.copy(playerState = LivePlayerState.Loading, isBuffering = true) }
 
                 runCatching {
                     val roomInit = liveRepository.getRoomInit(roomId.toInt())
@@ -426,6 +440,8 @@ class LivePlayerViewModel
          * @param key 目标画质档位标识（[LiveQuality.key]）
          */
         fun changeQuality(key: Int) {
+            attemptedLineOrders.clear()
+            streamReloaded = false
             _uiState.update { it.copy(currentQuality = key, currentLine = 0) }
             reloadAndPlay(key)
         }
@@ -439,8 +455,44 @@ class LivePlayerViewModel
          * @param order 目标线路序号（从 1 开始）
          */
         fun changeLine(order: Int) {
+            attemptedLineOrders.clear()
+            streamReloaded = false
             _uiState.update { it.copy(currentLine = order) }
             reloadAndPlay(_uiState.value.currentQuality)
+        }
+
+        /**
+         * 直播网络出错时自动自救：优先切到下一条未尝试的备用线路；
+         * 所有线路都试过后重新拉取一次直播流地址（刷新签名 URL）。
+         */
+        private fun recoverFromNetworkError(): Boolean {
+            val state = _uiState.value
+            val player = videoPlayer ?: return false
+            if (state.currentLine > 0) attemptedLineOrders.add(state.currentLine)
+            val nextLine = state.availableLines.firstOrNull { it.order !in attemptedLineOrders }
+            if (nextLine != null) {
+                attemptedLineOrders.add(nextLine.order)
+                logger.info { "Live CDN fallback -> line #${nextLine.order}" }
+                _uiState.update {
+                    it.copy(
+                        playerState = LivePlayerState.Loading,
+                        isBuffering = true,
+                        currentLine = nextLine.order,
+                    )
+                }
+                player.playUrl(nextLine.url)
+                player.prepare()
+                player.start()
+                return true
+            }
+            if (!streamReloaded && state.realRoomId > 0) {
+                streamReloaded = true
+                attemptedLineOrders.clear()
+                logger.info { "Live all lines failed, reloading play info for room=${state.realRoomId}" }
+                reloadAndPlay(state.currentQuality)
+                return true
+            }
+            return false
         }
 
         /**
@@ -452,11 +504,13 @@ class LivePlayerViewModel
             val realRoomId = _uiState.value.realRoomId
             if (realRoomId == 0) return
 
-            viewModelScope.launch {
-                // 换档/换线路期间进入加载态并清掉旧错误，避免错误浮层压住新的加载状态
-                _uiState.update {
-                    it.copy(playerState = LivePlayerState.Loading, isBuffering = true)
-                }
+            reloadJob?.cancel()
+            reloadJob =
+                viewModelScope.launch {
+                    // 换档/换线路期间进入加载态并清掉旧错误，避免错误浮层压住新的加载状态
+                    _uiState.update {
+                        it.copy(playerState = LivePlayerState.Loading, isBuffering = true)
+                    }
                 runCatching {
                     val playInfo = liveRepository.getLivePlayInfo(realRoomId, key)
                     val line =
@@ -549,6 +603,8 @@ class LivePlayerViewModel
          * 弹幕播放器由 [DanmakuViewModel] 管理释放，此处不释放。
          */
         fun detachPlayer() {
+            reloadJob?.cancel()
+            reloadJob = null
             wsJob?.cancel()
             stopDebugInfoUpdater()
             videoPlayer?.release()

@@ -49,6 +49,7 @@ import javax.inject.Provider
 @HiltAndroidApp
 class BVApplication : Application() {
     private val logger = Loggers.get("BVApplication")
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Inject
     lateinit var dataStore: DataStore<Preferences>
@@ -115,13 +116,13 @@ class BVApplication : Application() {
         danmakuFilterRepository.prefetch()
 
         if (accessToken.isNotBlank() && Prefs.buvid.isNotBlank()) {
-            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            applicationScope.launch {
                 channelRepository.initDefaultChannel(accessToken, Prefs.buvid)
             }
         }
 
         if (!Prefs.buvid3FromSpi) {
-            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            applicationScope.launch {
                 val spiResult = BiliHttpApi.fetchBuvid3FromSpi()
                 if (spiResult != null) {
                     Prefs.buvid3 = spiResult.buvid3
@@ -140,7 +141,7 @@ class BVApplication : Application() {
 
         // 已启用上传时，尝试上传上次崩溃未发送的日志；开关状态由 CrashUploader 实时读取
         if (crashUploader.canUpload()) {
-            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            applicationScope.launch {
                 crashUploader.uploadPendingCrashLogs()
             }
         }
@@ -179,13 +180,13 @@ class BVApplication : Application() {
         }
 
         // 启动时检查缓存阈值，超限自动 LRU 清理（检查时机 = App 启动 + 缓存写入后）
-        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+        applicationScope.launch {
             CacheManager(this@BVApplication).checkCache()
         }
 
         // 预热播放器 OkHttpClient（构建 SSLContext/KeyStore 较慢，放到 IO 线程）。
         // 预热后单例已就绪，首次进播放器时不再阻塞主线程。
-        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+        applicationScope.launch {
             playerHttpClientProvider.get()
         }
     }

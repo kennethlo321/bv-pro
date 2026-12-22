@@ -37,6 +37,7 @@ class CacheManager(
         cacheDirs =
             listOf(
                 File(context.cacheDir, IMAGE_CACHE_DIR),
+                File(context.cacheDir, UPDATES_CACHE_DIR),
                 File(context.cacheDir, OTHER_CACHE_DIR),
             ),
     )
@@ -97,6 +98,8 @@ class CacheManager(
         for (file in files.sortedBy { it.lastModified() }) {
             if (total <= targetBytes) break
             if (file == preserve) continue
+            // 跳过 Coil DiskLruCache 的 journal 索引文件，避免破坏缓存结构
+            if (file.name == "journal" || file.name.startsWith("journal.")) continue
             val length = file.length()
             if (file.delete()) {
                 total -= length
@@ -110,7 +113,10 @@ class CacheManager(
         /** 图片缓存目录名（与 Coil 磁盘缓存目录一致）。 */
         const val IMAGE_CACHE_DIR = "image_cache"
 
-        /** 其他缓存目录名（更新包下载等）。 */
+        /** 自动更新 APK 下载目录名（与 AppUpdater 一致）。 */
+        const val UPDATES_CACHE_DIR = "updates"
+
+        /** 其他遗留缓存目录名。 */
         const val OTHER_CACHE_DIR = "update_downloader"
 
         /** 字节/MB 换算基数。 */

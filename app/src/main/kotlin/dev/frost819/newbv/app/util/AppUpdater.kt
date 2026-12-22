@@ -32,6 +32,8 @@ object AppUpdater {
     private const val KEY_LAST_CHECK_DAY = "last_check_day"
     private const val API = "https://api.github.com"
     private const val TIMEOUT_MS = 15_000
+    private const val MAX_REDIRECTS = 5
+    private const val PROGRESS_THROTTLE_MS = 100L
 
     sealed interface Result {
         /** 未設定更新來源（冇倉庫）。 */
@@ -68,7 +70,7 @@ object AppUpdater {
                         else -> return@runCatching Result.Failed
                     }
                     val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val version = json.optString("tag_name").removePrefix("v").trim()
+                    val version = json.optString("tag_name").trim().trimStart('v', 'V').trim()
                     val assets = json.optJSONArray("assets")
                     var assetUrl: String? = null
                     if (assets != null) {
@@ -116,29 +118,70 @@ object AppUpdater {
     ): File? =
         withContext(Dispatchers.IO) {
             runCatching {
-                // GitHub 會 302 去下載伺服器，HttpURLConnection 會自己跟
-                val conn = open(update.assetUrl, "application/octet-stream")
+                // GitHub 會 302 去下載伺服器，手動跟轉址以支援多層轉址並確保連線釋放
+                var conn = open(update.assetUrl, "application/octet-stream", followRedirects = false)
+                var tmpFile: File? = null
                 try {
+                    var redirects = 0
+                    while (conn.responseCode in 300..399 && redirects < MAX_REDIRECTS) {
+                        val location = conn.getHeaderField("Location") ?: return@runCatching null
+                        conn.disconnect()
+                        conn =
+                            (URL(location).openConnection() as HttpURLConnection).apply {
+                                connectTimeout = TIMEOUT_MS
+                                readTimeout = TIMEOUT_MS
+                                instanceFollowRedirects = false
+                            }
+                        redirects++
+                    }
                     if (conn.responseCode != HttpURLConnection.HTTP_OK) return@runCatching null
                     val total = conn.contentLength.toLong()
                     val dir = File(context.cacheDir, "updates").apply { mkdirs() }
                     dir.listFiles()?.forEach { it.delete() }
-                    val file = File(dir, "update.apk")
+                    val targetFile = File(dir, "update.apk")
+                    val staging = File(dir, "update.apk.tmp").also { tmpFile = it }
+                    var done = 0L
+                    var lastReportedPct = -1
+                    var lastReportAtMs = 0L
                     conn.inputStream.use { input ->
-                        file.outputStream().use { output ->
+                        staging.outputStream().use { output ->
                             val buf = ByteArray(64 * 1024)
-                            var done = 0L
                             while (true) {
                                 coroutineContext.ensureActive()
                                 val n = input.read(buf)
                                 if (n < 0) break
                                 output.write(buf, 0, n)
                                 done += n
-                                onProgress(if (total > 0) done.toFloat() / total else -1f)
+                                val now = System.currentTimeMillis()
+                                if (total > 0) {
+                                    val ratio = (done.toFloat() / total).coerceIn(0f, 1f)
+                                    val pct = (ratio * 100).toInt()
+                                    if (pct != lastReportedPct && (now - lastReportAtMs >= PROGRESS_THROTTLE_MS || pct >= 100)) {
+                                        lastReportedPct = pct
+                                        lastReportAtMs = now
+                                        onProgress(ratio)
+                                    }
+                                } else if (now - lastReportAtMs >= PROGRESS_THROTTLE_MS) {
+                                    lastReportAtMs = now
+                                    onProgress(-1f)
+                                }
                             }
                         }
                     }
-                    file
+                    // 校驗下載完整：已知總長時必須位元組數完全吻合，且檔案非空
+                    if (done <= 0L || (total > 0L && done != total)) {
+                        staging.delete()
+                        return@runCatching null
+                    }
+                    if (!staging.renameTo(targetFile)) {
+                        staging.delete()
+                        return@runCatching null
+                    }
+                    tmpFile = null
+                    targetFile
+                } catch (t: Throwable) {
+                    tmpFile?.delete()
+                    throw t
                 } finally {
                     conn.disconnect()
                 }
@@ -183,18 +226,37 @@ object AppUpdater {
             Result.Failed -> str(R.string.app_updater_4)
         }
 
-    /** 逐段比較數字版本（`2.0.1` > `2.0`）；非數字部分當 0。 */
+    /**
+     * 逐段比較數字版本（`2.0.1` > `2.0`），並正確處理預發布後綴（`2.1` > `2.1-beta1`）。
+     */
     internal fun compareVersions(
         a: String,
         b: String,
     ): Int {
-        val pa = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
-        val pb = b.split('.', '-').map { it.toIntOrNull() ?: 0 }
+        val (aCore, aPre) = splitVersion(a)
+        val (bCore, bPre) = splitVersion(b)
+        val pa = aCore.split('.').map { it.toIntOrNull() ?: 0 }
+        val pb = bCore.split('.').map { it.toIntOrNull() ?: 0 }
         for (i in 0 until maxOf(pa.size, pb.size)) {
             val c = (pa.getOrElse(i) { 0 }).compareTo(pb.getOrElse(i) { 0 })
             if (c != 0) return c
         }
-        return 0
+        return when {
+            aPre == null && bPre == null -> 0
+            aPre == null -> 1
+            bPre == null -> -1
+            else -> aPre.compareTo(bPre, ignoreCase = true)
+        }
+    }
+
+    private fun splitVersion(version: String): Pair<String, String?> {
+        val trimmed = version.trim().trimStart('v', 'V').trim()
+        val idx = trimmed.indexOf('-')
+        return if (idx < 0) {
+            trimmed to null
+        } else {
+            trimmed.substring(0, idx) to trimmed.substring(idx + 1).ifBlank { null }
+        }
     }
 
     private fun todayKey(): Int {
@@ -205,11 +267,12 @@ object AppUpdater {
     private fun open(
         url: String,
         accept: String,
+        followRedirects: Boolean = true,
     ): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
-            instanceFollowRedirects = true
+            instanceFollowRedirects = followRedirects
             setRequestProperty("Accept", accept)
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
         }

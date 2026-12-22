@@ -209,11 +209,15 @@ class PlayerViewModel
         private var clockUpdateJob: Job? = null
         private var heartbeatJob: Job? = null
         private var loadVideoJob: Job? = null
+        private var recoveryJob: Job? = null
         private var backToStartCountdownJob: Job? = null
         private var playNextCountdownJob: Job? = null
         private var shortcutTipJob: Job? = null
         private var previewTipCountdownJob: Job? = null
         private var onlineWatchJob: Job? = null
+
+        private val ipUrlRegex =
+            Regex("^(https?://)?(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(:\\d{1,5})?)(/.*)?(\\?.*)?$")
 
         /**
          * 切换视频事件。
@@ -489,6 +493,8 @@ class PlayerViewModel
 
         /** 释放播放器资源，同步进度到 B 站。 */
         fun detachPlayer() {
+            recoveryJob?.cancel()
+            recoveryJob = null
             syncProgress(scope = detachedWorkScope, isDetaching = true)
             videoPlayer?.release()
             videoPlayer = null
@@ -747,6 +753,8 @@ class PlayerViewModel
          * 通过 [videoSwitchEvent] 通知 UI 层协调弹幕/字幕重载。
          */
         fun playNewVideo(newVideo: VideoListItem) {
+            recoveryJob?.cancel()
+            recoveryJob = null
             videoPlayer?.pause()
 
             val state = _uiState.value
@@ -902,7 +910,9 @@ class PlayerViewModel
                 }
             if (old == new) return
 
-            // 用户手动切换，重置回退状态，避免误判为「已尝试」
+            // 用户手动切换，取消旧自救任务并重置回退状态，避免误判为「已尝试」
+            recoveryJob?.cancel()
+            recoveryJob = null
             resetFallbackState()
 
             // 同步刷新该画质下的可用编码列表（编码菜单随画质联动）
@@ -1532,11 +1542,7 @@ class PlayerViewModel
                 urls
                     .filter { !it.contains(".mcdn.bilivideo.") }
                     .filter { !it.contains(".szbdyd.com") }
-                    .filter {
-                        !Regex(
-                            "^(https?://)?(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(:\\d{1,5})?)(/.*)?(\\?.*)?$",
-                        ).matches(it)
-                    }
+                    .filter { !ipUrlRegex.matches(it) }
             return filtered.ifEmpty { urls }
         }
 
@@ -1578,10 +1584,12 @@ class PlayerViewModel
             val position = player.currentPosition
             logger.info { "Retry same line #$cdnFallbackIndex after ${SAME_LINE_RETRY_DELAY_MS}ms" }
             _uiState.update { it.copy(playerState = PlayerState.Ready, isBuffering = true) }
-            viewModelScope.launch {
-                delay(SAME_LINE_RETRY_DELAY_MS)
-                replayMedia(urls, position)
-            }
+            recoveryJob?.cancel()
+            recoveryJob =
+                viewModelScope.launch {
+                    delay(SAME_LINE_RETRY_DELAY_MS)
+                    replayMedia(urls, position)
+                }
             return true
         }
 
@@ -1615,6 +1623,8 @@ class PlayerViewModel
          */
         fun retryAfterError() {
             logger.info { "Manual retry after error" }
+            recoveryJob?.cancel()
+            recoveryJob = null
             playUrlRefreshed = false
             sameLineRetried = false
             cdnFallbackIndex = 0
@@ -1640,26 +1650,28 @@ class PlayerViewModel
             val profile = state.mediaProfileState
             logger.info { "Refreshing play url for aid=${state.aid} cid=${state.cid}" }
             _uiState.update { it.copy(playerState = PlayerState.Ready, isBuffering = true) }
-            viewModelScope.launch {
-                _uiEffect.emit(PlayerUiEffect.ShowToast(notice))
-                try {
-                    val fresh = fetchPlayData(state.aid, state.cid, state.epid ?: 0, getApiType())
-                    playData = fresh
-                    playUrlFetchedAtMs = System.currentTimeMillis()
-                    sameLineRetried = false
-                    val urls = resolveMediaUrls(profile.qualityId, profile.videoCodec, profile.audio)
-                    if (urls == null) {
-                        failPlayback(error.toPlaybackErrorMessage())
-                    } else {
-                        replayMedia(urls, position)
+            recoveryJob?.cancel()
+            recoveryJob =
+                viewModelScope.launch {
+                    _uiEffect.emit(PlayerUiEffect.ShowToast(notice))
+                    try {
+                        val fresh = fetchPlayData(state.aid, state.cid, state.epid ?: 0, getApiType())
+                        playData = fresh
+                        playUrlFetchedAtMs = System.currentTimeMillis()
+                        sameLineRetried = false
+                        val urls = resolveMediaUrls(profile.qualityId, profile.videoCodec, profile.audio)
+                        if (urls == null) {
+                            failPlayback(error.toPlaybackErrorMessage())
+                        } else {
+                            replayMedia(urls, position)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logger.warn { "Refresh play url failed: $e" }
+                        failPlayback(e.toPlaybackLoadErrorMessage())
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.warn { "Refresh play url failed: $e" }
-                    failPlayback(e.toPlaybackLoadErrorMessage())
                 }
-            }
             return true
         }
 

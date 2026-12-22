@@ -39,6 +39,8 @@ import java.nio.ByteOrder
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 直播弹幕 WebSocket 连接管理器。
@@ -83,7 +85,7 @@ object LiveDataWebSocket {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 
-    private var seq = 1
+    private val seq = AtomicInteger(1)
 
     /**
      * 连接直播间弹幕 WebSocket，持续接收事件直到 [Flow] 被取消。
@@ -96,9 +98,9 @@ object LiveDataWebSocket {
     fun connectLiveEvent(roomId: Int): Flow<LiveEvent> =
         callbackFlow {
             var reconnectAttempt = 0
-            var currentWs: WebSocket? = null
-            var heartbeatTask: ScheduledFuture<*>? = null
-            var authTimeoutTask: ScheduledFuture<*>? = null
+            val currentWs = AtomicReference<WebSocket?>(null)
+            val heartbeatTask = AtomicReference<ScheduledFuture<*>?>(null)
+            val authTimeoutTask = AtomicReference<ScheduledFuture<*>?>(null)
 
             // 缓存的 token + hosts，只在首次连接或 token 失效时获取
             var cachedToken: String? = null
@@ -182,14 +184,14 @@ object LiveDataWebSocket {
                             webSocket.send(ByteString.of(*authPacket))
 
                             // 6 秒 auth 超时检测
-                            authTimeoutTask?.cancel(false)
-                            authTimeoutTask =
+                            val timeoutFuture =
                                 scheduler.schedule({
                                     if (!authed) {
                                         logger.warn { "Auth timeout (6s), closing connection" }
                                         webSocket.close(1000, "auth timeout")
                                     }
                                 }, 6, TimeUnit.SECONDS)
+                            authTimeoutTask.getAndSet(timeoutFuture)?.cancel(false)
                         }
 
                         override fun onMessage(
@@ -203,14 +205,13 @@ object LiveDataWebSocket {
                                     if (event is AuthSuccessSignal) {
                                         authed = true
                                         reconnectAttempt = 0
-                                        authTimeoutTask?.cancel(false)
-                                        authTimeoutTask = null
-                                        heartbeatTask?.cancel(true)
-                                        heartbeatTask =
+                                        authTimeoutTask.getAndSet(null)?.cancel(false)
+                                        val hbFuture =
                                             scheduler.scheduleWithFixedDelay({
                                                 @Suppress("SpreadOperator")
                                                 webSocket.send(ByteString.of(*heartbeatPacket))
                                             }, 30, 30, TimeUnit.SECONDS)
+                                        heartbeatTask.getAndSet(hbFuture)?.cancel(true)
                                         logger.info { "Auth success, heartbeat started" }
                                     } else if (event is AuthFailedSignal) {
                                         needRefreshToken = true
@@ -242,8 +243,8 @@ object LiveDataWebSocket {
                             reason: String,
                         ) {
                             logger.info { "WebSocket closed: code=$code, reason=$reason" }
-                            heartbeatTask?.cancel(true)
-                            authTimeoutTask?.cancel(false)
+                            heartbeatTask.getAndSet(null)?.cancel(true)
+                            authTimeoutTask.getAndSet(null)?.cancel(false)
                             signal.complete(Unit)
                         }
 
@@ -253,13 +254,13 @@ object LiveDataWebSocket {
                             response: Response?,
                         ) {
                             logger.warn(t) { "WebSocket failure" }
-                            heartbeatTask?.cancel(true)
-                            authTimeoutTask?.cancel(false)
+                            heartbeatTask.getAndSet(null)?.cancel(true)
+                            authTimeoutTask.getAndSet(null)?.cancel(false)
                             signal.complete(Unit)
                         }
                     }
 
-                currentWs = wsClient.newWebSocket(request, listener)
+                currentWs.set(wsClient.newWebSocket(request, listener))
             }
 
             val reconnectJob =
@@ -309,9 +310,9 @@ object LiveDataWebSocket {
 
             awaitClose {
                 reconnectJob.cancel()
-                currentWs?.close(1000, "bye")
-                heartbeatTask?.cancel(true)
-                authTimeoutTask?.cancel(false)
+                currentWs.getAndSet(null)?.close(1000, "bye")
+                heartbeatTask.getAndSet(null)?.cancel(true)
+                authTimeoutTask.getAndSet(null)?.cancel(false)
             }
         }
 
@@ -325,7 +326,7 @@ object LiveDataWebSocket {
         buf.putShort(16)
         buf.putShort(1)
         buf.putInt(op)
-        buf.putInt(seq++)
+        buf.putInt(seq.getAndIncrement())
         buf.put(body)
         return buf.array()
     }

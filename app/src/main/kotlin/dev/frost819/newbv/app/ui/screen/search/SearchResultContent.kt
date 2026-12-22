@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.frost819.newbv.app.ui.component.throttleVerticalRepeat
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -207,6 +208,7 @@ fun SearchResultContent(
                     Modifier
                         .fillMaxSize()
                         .focusGroup()
+                        .throttleVerticalRepeat(gridState)
                         .onKeyEvent {
                             if (it.key == Key.Menu && it.type == KeyEventType.KeyDown) {
                                 if (isVideoSearchViaWebApi.value) {

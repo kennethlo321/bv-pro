@@ -13,8 +13,7 @@ object AppConfiguration {
     const val minSdk = 21
     const val targetSdk = 36
 
-    /** 版本名固定為 2.0，直至正式放上 GitHub 先再改。 */
-    const val versionName = "2.0"
+    const val versionName = "2.1"
     /** 公開版由新歷史開始，加 100 保持高過之前私人版本嘅 versionCode（最高 42）。 */
     val versionCode: Int
         get() = ("git rev-list --count HEAD".exec().toIntOrNull() ?: 1) + 100

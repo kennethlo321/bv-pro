@@ -29,4 +29,11 @@ class BiliRetryTest {
     fun `cancellation is never retried`() {
         assertThat(shouldRetryOnException(HttpMethod.Get, CancellationException("left screen"))).isFalse()
     }
+
+    @Test
+    fun `non-network and SSL exceptions are not retried`() {
+        assertThat(shouldRetryOnException(HttpMethod.Get, IllegalArgumentException("bad"))).isFalse()
+        assertThat(shouldRetryOnException(HttpMethod.Post, IllegalArgumentException("bad"))).isFalse()
+        assertThat(shouldRetryOnException(HttpMethod.Get, javax.net.ssl.SSLHandshakeException("cert"))).isFalse()
+    }
 }

@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             interactionTracker.onDpadKey()
-            logger.info { "[INPUT] keyDown keyCode=${KeyEvent.keyCodeToString(event.keyCode)}" }
+            logger.debug { "[INPUT] keyDown keyCode=${KeyEvent.keyCodeToString(event.keyCode)}" }
         }
         return super.dispatchKeyEvent(event)
     }

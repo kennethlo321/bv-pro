@@ -36,8 +36,21 @@ object ComposeA11yGate {
     fun install(root: View) {
         val manager = root.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return
         val reapply = { apply(root, manager) }
-        manager.addAccessibilityStateChangeListener { root.post(reapply) }
-        manager.addTouchExplorationStateChangeListener { root.post(reapply) }
+        val a11yListener = AccessibilityManager.AccessibilityStateChangeListener { root.post(reapply) }
+        val touchListener = AccessibilityManager.TouchExplorationStateChangeListener { root.post(reapply) }
+        manager.addAccessibilityStateChangeListener(a11yListener)
+        manager.addTouchExplorationStateChangeListener(touchListener)
+        root.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {}
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    manager.removeAccessibilityStateChangeListener(a11yListener)
+                    manager.removeTouchExplorationStateChangeListener(touchListener)
+                    v.removeOnAttachStateChangeListener(this)
+                }
+            },
+        )
         reapply()
     }
 

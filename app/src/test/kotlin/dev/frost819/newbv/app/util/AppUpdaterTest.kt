@@ -24,4 +24,15 @@ class AppUpdaterTest {
     fun `numbers compare as numbers not text`() {
         assertThat(AppUpdater.compareVersions("2.10", "2.9")).isGreaterThan(0)
     }
+
+    @Test
+    fun `uppercase V prefix is stripped`() {
+        assertThat(AppUpdater.compareVersions("V2.1", "v2.0")).isGreaterThan(0)
+    }
+
+    @Test
+    fun `release is greater than prerelease of same version`() {
+        assertThat(AppUpdater.compareVersions("2.1", "2.1-beta1")).isGreaterThan(0)
+        assertThat(AppUpdater.compareVersions("2.1-beta1", "2.1")).isLessThan(0)
+    }
 }

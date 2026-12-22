@@ -19,6 +19,7 @@ import dev.frost819.newbv.app.util.AppUpdater
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * 有新版本時嘅彈窗：「立即更新」下載 APK 再交俾系統安裝，「稍後」關閉。
@@ -34,19 +35,25 @@ fun UpdateDialog(
     var job by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    // 快取已下載嘅 APK，避免授權「安裝未知應用程式」返嚟後要重新下載
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
 
     val dismiss: () -> Unit = {
         job?.cancel()
         onDismiss()
     }
     val start: () -> Unit = {
-        if (job?.isActive != true) {
+        val cached = downloadedApk?.takeIf { it.exists() && it.length() > 0L }
+        if (cached != null) {
+            status = if (AppUpdater.install(context, cached)) null else str(R.string.update_dialog_2)
+        } else if (job?.isActive != true) {
             status = null
             progress = 0f
             job =
                 scope.launch {
                     val apk = AppUpdater.download(context.applicationContext, update) { p -> progress = p }
                     progress = null
+                    if (apk != null) downloadedApk = apk
                     status =
                         when {
                             apk == null -> str(R.string.update_dialog_1)

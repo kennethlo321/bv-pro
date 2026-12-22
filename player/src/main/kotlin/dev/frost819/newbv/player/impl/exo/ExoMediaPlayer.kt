@@ -126,6 +126,11 @@ class ExoMediaPlayer(
     }
 
     override fun initPlayer() {
+        // 防止重复调用时泄漏上一个 ExoPlayer 实例
+        mPlayer?.removeListener(this)
+        mPlayer?.release()
+        mPlayer = null
+
         val renderersFactory =
             DefaultRenderersFactory(context).apply {
                 if (options.enableSoftwareVideoDecoder) {
@@ -264,7 +269,9 @@ class ExoMediaPlayer(
     }
 
     override fun release() {
+        mPlayer?.removeListener(this)
         mPlayer?.release()
+        mPlayer = null
     }
 
     override val currentPosition: Long

@@ -283,6 +283,28 @@ class LivePlayerViewModelTest {
         }
 
     @Test
+    fun `onError with network exception falls back to next available line`() =
+        runTest(testDispatcher) {
+            // Given
+            updateUiState {
+                it.copy(
+                    realRoomId = 123,
+                    currentQuality = 10000,
+                    currentLine = 1,
+                    availableLines = listOf(LivePlayLine(1, "url-1"), LivePlayLine(2, "url-2")),
+                )
+            }
+
+            // When
+            getVideoPlayerListener().onError(java.io.IOException("reset"))
+
+            // Then: 自动切到线路 2 而不是直接报错
+            assertThat(viewModel.uiState.value.currentLine).isEqualTo(2)
+            assertThat(viewModel.uiState.value.playerState).isEqualTo(LivePlayerState.Loading)
+            verify { mockPlayer.playUrl("url-2") }
+        }
+
+    @Test
     fun `onPause after error keeps error state`() =
         runTest(testDispatcher) {
             // Given: 出错后 ExoPlayer 会立刻回调 isPlaying=false
