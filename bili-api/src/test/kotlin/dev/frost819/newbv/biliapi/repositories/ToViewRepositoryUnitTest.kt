@@ -13,7 +13,6 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -164,35 +163,6 @@ class ToViewRepositoryUnitTest {
         }
 
     @Test
-    @Disabled("Add to view is Web-only and no longer accepts App semantics")
-    fun `addToView App reports Web-only capability`() =
-        runTest {
-            assertThrows<UnsupportedOperationException> {
-                repository.addToView(aid = AID, bvid = BVID, preferApiType = ApiType.App)
-            }
-        }
-
-    @Test
-    @Disabled("Add to view is Web-only and no longer accepts App semantics")
-    fun `addToView App does not call HTTP on failure`() =
-        runTest {
-            assertThrows<UnsupportedOperationException> {
-                repository.addToView(aid = AID, bvid = BVID, preferApiType = ApiType.App)
-            }
-        }
-
-    @Test
-    @Disabled("Add to view is Web-only and no longer accepts App semantics")
-    fun `addToView App reports Web-only before checking token`() =
-        runTest {
-            authRepository.accessToken = null
-
-            assertThrows<UnsupportedOperationException> {
-                repository.addToView(aid = AID, bvid = BVID, preferApiType = ApiType.App)
-            }
-        }
-
-    @Test
     fun `addToView works with null bvid Web`() =
         runTest {
             coEvery { BiliHttpApi.addToView(any(), any(), any()) } returns Pair(true, "")
@@ -236,35 +206,6 @@ class ToViewRepositoryUnitTest {
 
             assertThrows<IllegalStateException> {
                 repository.delToView(aid = AID, preferApiType = ApiType.Web)
-            }
-        }
-
-    @Test
-    @Disabled("Delete from view is Web-only and no longer accepts App semantics")
-    fun `delToView App reports Web-only capability`() =
-        runTest {
-            assertThrows<UnsupportedOperationException> {
-                repository.delToView(aid = AID, viewed = false, preferApiType = ApiType.App)
-            }
-        }
-
-    @Test
-    @Disabled("Delete from view is Web-only and no longer accepts App semantics")
-    fun `delToView App reports Web-only before checking token`() =
-        runTest {
-            authRepository.accessToken = null
-
-            assertThrows<UnsupportedOperationException> {
-                repository.delToView(aid = AID, preferApiType = ApiType.App)
-            }
-        }
-
-    @Test
-    @Disabled("Delete from view is Web-only and no longer accepts App semantics")
-    fun `delToView App does not call HTTP on failure`() =
-        runTest {
-            assertThrows<UnsupportedOperationException> {
-                repository.delToView(aid = AID, preferApiType = ApiType.App)
             }
         }
 

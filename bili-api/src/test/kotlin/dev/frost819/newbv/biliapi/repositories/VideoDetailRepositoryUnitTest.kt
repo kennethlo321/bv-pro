@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import dev.frost819.newbv.biliapi.http.entity.BiliResponse
-import dev.frost819.newbv.biliapi.http.entity.season.AppSeasonData
 import dev.frost819.newbv.biliapi.http.entity.season.Episode
 import dev.frost819.newbv.biliapi.http.entity.season.NewEP
 import dev.frost819.newbv.biliapi.http.entity.season.Publish
@@ -21,16 +20,13 @@ import dev.frost819.newbv.biliapi.http.entity.video.VideoRights
 import dev.frost819.newbv.biliapi.http.entity.video.VideoStat
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 /**
@@ -648,84 +644,6 @@ class VideoDetailRepositoryUnitTest {
             assertThat(result.playerIcon).isNull()
         }
 
-    @Test
-    @Disabled("PGC season detail is Web-only")
-    fun `getPgcVideoDetail App returns SeasonDetail from AppSeasonData`() =
-        runTest {
-            every { authRepository.accessToken } returns "test-token"
-            coEvery {
-                BiliHttpApi.getAppSeasonInfo(
-                    seasonId = any(),
-                    epId = any(),
-                    mobiApp = any(),
-                    adExtra = any(),
-                    autoPlay = any(),
-                    build = any(),
-                    cLocale = any(),
-                    channel = any(),
-                    disableRcmd = any(),
-                    fromAv = any(),
-                    fromSpmid = any(),
-                    isShowAllSeries = any(),
-                    platform = any(),
-                    sLocale = any(),
-                    spmid = any(),
-                    statistics = any(),
-                    trackPath = any(),
-                    trackid = any(),
-                    ts = any(),
-                    accessKey = any(),
-                )
-            } returns BiliResponse(code = 0, message = "", data = fakeAppSeasonData())
-
-            val result = repository.getPgcVideoDetail(epid = 1, preferApiType = ApiType.App)
-
-            assertThat(result.title).isEqualTo("测试番剧")
-            assertThat(result.seasonId).isEqualTo(40000)
-        }
-
-    @Test
-    @Disabled("PGC season detail is Web-only")
-    fun `getPgcVideoDetail App uses empty string when accessToken is null`() =
-        runTest {
-            every { authRepository.accessToken } returns null
-            coEvery {
-                BiliHttpApi.getAppSeasonInfo(
-                    seasonId = any(),
-                    epId = any(),
-                    mobiApp = any(),
-                    adExtra = any(),
-                    autoPlay = any(),
-                    build = any(),
-                    cLocale = any(),
-                    channel = any(),
-                    disableRcmd = any(),
-                    fromAv = any(),
-                    fromSpmid = any(),
-                    isShowAllSeries = any(),
-                    platform = any(),
-                    sLocale = any(),
-                    spmid = any(),
-                    statistics = any(),
-                    trackPath = any(),
-                    trackid = any(),
-                    ts = any(),
-                    accessKey = any(),
-                )
-            } returns BiliResponse(code = 0, message = "", data = fakeAppSeasonData())
-
-            val result = repository.getPgcVideoDetail(seasonId = 40000, preferApiType = ApiType.App)
-
-            coVerify {
-                BiliHttpApi.getAppSeasonInfo(
-                    seasonId = 40000,
-                    epId = null,
-                    mobiApp = "android_hd",
-                    accessKey = "",
-                )
-            }
-        }
-
     // ------------------------------------------------------------------
     // getPgcVideoDetail helpers
     // ------------------------------------------------------------------
@@ -830,90 +748,6 @@ class VideoDetailRepositoryUnitTest {
             pv = 0,
             status = 0,
             title = "第一集",
-        )
-
-    private fun fakeAppSeasonData(): AppSeasonData =
-        AppSeasonData(
-            actor = AppSeasonData.Actor(info = "", title = ""),
-            alias = "",
-            allButtons = AppSeasonData.AllButtons(watchFormal = ""),
-            badge = "",
-            cover = "http://cover.test",
-            detail = "",
-            dynamicSubtitle = "",
-            earphoneConf = AppSeasonData.EarphoneConf(spPhones = JsonArray(emptyList())),
-            enableVt = false,
-            evaluate = "简介",
-            iconFont = AppSeasonData.IconFont(name = "", text = ""),
-            link = "",
-            mediaBadgeInfo = Episode.BadgeInfo(bgColor = "", bgColorNight = "", text = ""),
-            mediaId = 100,
-            mode = 2,
-            newEp = NewEP(id = 1, desc = "更新"),
-            payment =
-                AppSeasonData.Payment(
-                    dialog = JsonNull,
-                    payType = AppSeasonData.Payment.PayType(allowTicket = 0),
-                    price = "0",
-                    reportType = 0,
-                    tvPrice = "0",
-                    vipDiscountPrice = "0",
-                    vipPromotion = "",
-                ),
-            publish =
-                Publish(
-                    _isFinish = 1,
-                    _isStarted = 1,
-                    pubTime = "2024-01-01",
-                    pubTimeShow = "2024-01-01",
-                    unknowPubDate = 0,
-                    weekday = 0,
-                ),
-            rating = null,
-            record = "",
-            refineCover = "",
-            reserve = AppSeasonData.Reserve(episodes = JsonArray(emptyList()), tip = ""),
-            seasonId = 40000,
-            seasonTitle = "番剧标题",
-            series = AppSeasonData.Series(displayType = 0, seriesId = 0, seriesTitle = ""),
-            shareCopy = "",
-            shareUrl = "",
-            shortLink = "",
-            showSeasonType = 1,
-            squareCover = "",
-            staff = AppSeasonData.Staff(info = "", title = ""),
-            stat =
-                AppSeasonData.Stat(
-                    coin = 0,
-                    danmaku = 0,
-                    favorite = 0,
-                    favorites = 0,
-                    followers = "0",
-                    likes = 0,
-                    play = "0",
-                    reply = 0,
-                    share = 0,
-                    views = 0L,
-                    vt = 0,
-                ),
-            status = 0,
-            subtitle = "",
-            title = "测试番剧",
-            total = 12,
-            type = 1,
-            typeDesc = "番剧",
-            typeName = "番剧",
-            userStatus =
-                AppSeasonData.UserStatus(
-                    follow = 0,
-                    followBubble = 0,
-                    followStatus = 0,
-                    pay = 0,
-                    payFor = 0,
-                    sponsor = 0,
-                    vip = 0,
-                    vipFrozen = 0,
-                ),
         )
 
     private fun fakePlayerIcon() =

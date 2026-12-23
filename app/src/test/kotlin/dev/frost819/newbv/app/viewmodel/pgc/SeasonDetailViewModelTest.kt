@@ -56,6 +56,8 @@ class SeasonDetailViewModelTest {
         sharedState = MutableStateFlow(null)
         every { videoInfoRepository.videoSharedState } returns sharedState
         every { videoInfoRepository.updateVideoList(any()) } just Runs
+        every { videoInfoRepository.rememberEpisodeProgress(any(), any()) } just Runs
+        every { videoInfoRepository.forgetEpisodeProgress() } just Runs
     }
 
     @AfterEach
@@ -543,5 +545,22 @@ class SeasonDetailViewModelTest {
             assertThat(slot.captured[1].cid).isEqualTo(20002L)
             assertThat(slot.captured[1].epid).isEqualTo(1002)
             assertThat(slot.captured[1].seasonId).isEqualTo(100)
+            // 上报番剧观看记录需要类型
+            assertThat(slot.captured[1].subType).isEqualTo(1)
+        }
+
+    @Test
+    fun `onPlayEpisode hands the season's progress to the player`() =
+        runTest(testDispatcher) {
+            val detail = fakeSeasonDetail(progress = SeasonDetail.UserStatus.Progress(1002, "2", 345))
+            coEvery { videoDetailRepository.getPgcVideoDetail(any(), any(), any()) } returns detail
+
+            viewModel = createViewModel(seasonId = 100L)
+            advanceUntilIdle()
+
+            viewModel.onPlayEpisode(detail.episodes[1])
+            advanceUntilIdle()
+
+            verify { videoInfoRepository.rememberEpisodeProgress(20002L, 345) }
         }
 }

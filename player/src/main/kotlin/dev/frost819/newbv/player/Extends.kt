@@ -1,6 +1,7 @@
 package dev.frost819.newbv.player
 
 import dev.frost819.newbv.core.l10n.str
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -13,6 +14,7 @@ fun Long.formatMinSec(): String =
         "..."
     } else {
         String.format(
+            Locale.US,
             "%02d:%02d",
             TimeUnit.MILLISECONDS.toMinutes(this),
             TimeUnit.MILLISECONDS.toSeconds(this) -

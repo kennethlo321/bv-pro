@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component.player.menu
 
+import java.util.Locale
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
 import androidx.compose.runtime.Composable
@@ -112,7 +113,7 @@ fun DanmakuMenuList(
                     value = currentSpeedFactor,
                     step = 0.1f,
                     range = 0.2f..5f,
-                    text = "${String.format("%.1f", currentSpeedFactor)}x",
+                    text = "${String.format(Locale.US, "%.1f", currentSpeedFactor)}x",
                     onValueChange = onDanmakuSpeedFactorChange,
                     onFocusBackToParent = backToMenu,
                 )
@@ -153,6 +154,7 @@ fun DanmakuMenuList(
  */
 @Composable
 fun DanmakuFilterMenuList(
+    modifier: Modifier = Modifier,
     currentBlockColorfulEnabled: Boolean = false,
     currentBlockRepeatEnabled: Boolean = false,
     currentBlockByUserFilterEnabled: Boolean = true,
@@ -164,7 +166,6 @@ fun DanmakuFilterMenuList(
     visibleItems: List<VideoPlayerDanmakuFilterMenuItem> = VideoPlayerDanmakuFilterMenuItem.entries,
     userFilterRuleCount: Int = 0,
     onFocusStateChange: (MenuFocusState) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     PlayerThreeLevelMenu(
         modifier = modifier,

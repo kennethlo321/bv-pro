@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import androidx.compose.runtime.mutableIntStateOf
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +66,7 @@ fun StorageSetting(modifier: Modifier = Modifier) {
     var loading by remember { mutableStateOf(false) }
     var cacheSize by remember { mutableLongStateOf(0L) }
     var crashLogsSize by remember { mutableLongStateOf(0L) }
-    var cacheThreshold by remember { mutableStateOf(Prefs.cacheThreshold) }
+    var cacheThreshold by remember { mutableIntStateOf(Prefs.cacheThreshold) }
     var autoCleanEnabled by remember { mutableStateOf(Prefs.cacheAutoClean) }
 
     var showClearDialog by remember { mutableStateOf(false) }

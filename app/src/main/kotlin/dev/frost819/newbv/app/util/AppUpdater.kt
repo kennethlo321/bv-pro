@@ -5,10 +5,11 @@ import dev.frost819.newbv.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import dev.frost819.newbv.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -106,7 +107,7 @@ object AppUpdater {
         val today = todayKey()
         if (prefs.getInt(KEY_LAST_CHECK_DAY, 0) == today) return null
         val result = check(currentVersion)
-        if (result != Result.Failed) prefs.edit().putInt(KEY_LAST_CHECK_DAY, today).apply()
+        if (result != Result.Failed) prefs.edit { putInt(KEY_LAST_CHECK_DAY, today) }
         return result as? Result.Available
     }
 
@@ -199,7 +200,7 @@ object AppUpdater {
             !context.packageManager.canRequestPackageInstalls()
         ) {
             val intent =
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { context.startActivity(intent) }
             return false

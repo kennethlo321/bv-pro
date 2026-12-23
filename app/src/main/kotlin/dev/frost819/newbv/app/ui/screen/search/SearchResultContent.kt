@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.search
 
+import java.util.Locale
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -280,7 +281,7 @@ fun SearchResultContent(
                                         seasonId = p.seasonId,
                                         title = p.title.removeHtmlTags(),
                                         cover = p.cover,
-                                        rating = if (p.star > 0) String.format("%.1f", p.star) else null,
+                                        rating = if (p.star > 0) String.format(Locale.US, "%.1f", p.star) else null,
                                     ),
                                 onClick = {
                                     navController.navigate(

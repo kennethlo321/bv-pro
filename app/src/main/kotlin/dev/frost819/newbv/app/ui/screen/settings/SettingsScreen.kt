@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.settings
 
+import androidx.compose.runtime.mutableIntStateOf
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
 import androidx.activity.compose.BackHandler
@@ -73,7 +74,7 @@ fun SettingsScreen(
     var currentMenu by rememberSaveable { mutableStateOf(SettingsMenuNavItem.AudioVideo) }
     var focusInNav by remember { mutableStateOf(false) }
     // 左栏面板按项目实际高度收缩（下方不留空），底色层用同一高度
-    var navHeightPx by remember { mutableStateOf(0) }
+    var navHeightPx by remember { mutableIntStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
 
     val screenFocusSaver = rememberFocusSaver()

@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.component.dialog
 
+import androidx.compose.runtime.mutableIntStateOf
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -165,7 +167,7 @@ fun <T> EpisodeListDialog(
     onSelect: (T) -> Unit,
 ) {
     val pageCount = (entries.size + pageSize - 1) / pageSize
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     val dialogFocusRequester = remember { FocusRequester() }
     val tabFocusRequester = remember { FocusRequester() }
 
@@ -201,9 +203,11 @@ fun <T> EpisodeListDialog(
                     )
                 }
                 if (pageCount > 1) {
+                    var tabsFocused by remember { mutableStateOf(false) }
                     TabRow(
                         modifier =
                             Modifier
+                                .onFocusChanged { tabsFocused = it.hasFocus }
                                 .focusRestorer(tabFocusRequester)
                                 .fillMaxWidth(),
                         selectedTabIndex = selectedTab,
@@ -225,14 +229,15 @@ fun <T> EpisodeListDialog(
                                     ).touchClickable(onClick = { selectedTab = index }),
                             ) {
                                 Text(
-                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                     text = tabLabelOf(start, end),
                                     style = MaterialTheme.typography.labelMedium,
                                     color =
-                                        if (selectedTab == index) {
-                                            MaterialTheme.colorScheme.border
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        when {
+                                            selectedTab != index -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            // 聚焦时底色是白色胶囊，文字须用深色才看得见
+                                            tabsFocused -> MaterialTheme.colorScheme.surface
+                                            else -> MaterialTheme.colorScheme.onSurface
                                         },
                                 )
                             }

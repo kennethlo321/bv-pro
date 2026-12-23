@@ -124,10 +124,11 @@ private fun SearchInputColumn(
     keyword: String,
     onKeywordChange: (String) -> Unit,
     onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     androidx.compose.foundation.layout.Box(
         modifier =
-            Modifier
+            modifier
                 .width(280.dp)
                 .fillMaxHeight()
                 .focusGroup(),

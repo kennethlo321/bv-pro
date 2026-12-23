@@ -300,8 +300,8 @@
     <string name="search_result_filter_5">最多收藏</string>
     <string name="search_result_filter_6">全部时长</string>
     <string name="search_result_filter_7">10分钟以下</string>
-    <string name="search_result_filter_8">10-30分钟</string>
-    <string name="search_result_filter_9">30-60分钟</string>
+    <string name="search_result_filter_8">10–30分钟</string>
+    <string name="search_result_filter_9">30–60分钟</string>
     <string name="season_detail_view_model_1">%1$s失败：%2$s</string>
     <string name="settings_screen_1">播放设置</string>
     <string name="settings_screen_2">界面设置</string>

@@ -424,4 +424,17 @@ class VideoInfoRepositoryTest {
             assertThat(repository.relatedVideos.value).isEmpty()
             assertThat(repository.videoSharedState.value).isNull()
         }
+
+    @Test
+    fun `episode progress is kept until a season page is opened again`() {
+        repository.rememberEpisodeProgress(cid = 11, seconds = 90)
+        repository.rememberEpisodeProgress(cid = 0, seconds = 5)
+
+        assertThat(repository.episodeProgress(11)).isEqualTo(90)
+        assertThat(repository.episodeProgress(12)).isNull()
+        assertThat(repository.episodeProgress(0)).isNull()
+
+        repository.forgetEpisodeProgress()
+        assertThat(repository.episodeProgress(11)).isNull()
+    }
 }

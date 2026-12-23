@@ -1,8 +1,13 @@
+// 解码能力判定用的是 Media3 标为「不稳定」的接口，升级 Media3 时留意
+@file:OptIn(UnstableApi::class)
+
 package dev.frost819.newbv.app.util
 
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil

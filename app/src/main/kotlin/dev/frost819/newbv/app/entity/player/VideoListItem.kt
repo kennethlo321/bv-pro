@@ -12,6 +12,7 @@ import dev.frost819.newbv.biliapi.entity.video.VideoPage
  * @property cid 视频 CID
  * @property epid 番剧分集 ID，UGC 视频为 null
  * @property seasonId 番剧 season ID，UGC 视频为 null
+ * @property subType 番剧类型（1 番剧、2 电影、3 纪录片……），上报观看记录时需要，UGC 视频为 null
  * @property title 视频标题
  * @property ugcPages UGC 合集内的分 P 列表，无分 P 时为 null
  * @property authorMid UP 主 MID，来源（如相关视频卡片）缺失时为 null，
@@ -23,6 +24,7 @@ data class VideoListItem(
     val cid: Long,
     val epid: Int? = null,
     val seasonId: Int? = null,
+    val subType: Int? = null,
     val title: String,
     val ugcPages: List<VideoPage>? = null,
     val authorMid: Long? = null,

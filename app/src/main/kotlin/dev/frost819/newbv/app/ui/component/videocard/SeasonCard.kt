@@ -50,8 +50,8 @@ import dev.frost819.newbv.core.focus.touchClickable
 fun SeasonCard(
     data: SeasonCardData,
     onClick: () -> Unit,
-    onGoToDetailPage: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onGoToDetailPage: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
     Surface(

@@ -25,7 +25,6 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -605,23 +604,6 @@ class VideoPlayRepositoryUnitTest {
     // ------------------------------------------------------------------
 
     @Test
-    @Disabled("Video shots are Web-only")
-    fun `getVideoShot App returns null when pvData is null and images empty`() =
-        runTest {
-            val videoShot =
-                dev.frost819.newbv.biliapi.http.entity.video.VideoShot(
-                    pvData = null,
-                    image = emptyList(),
-                )
-            coEvery { BiliHttpApi.getAppVideoShot(any(), any()) } returns
-                BiliResponse(code = 0, message = "", data = videoShot)
-
-            val result = repository.getVideoShot(aid = AID, cid = CID, preferApiType = ApiType.App)
-
-            assertThat(result).isNull()
-        }
-
-    @Test
     fun `getVideoShot Web calls getWebVideoShot with aid and cid`() =
         runTest {
             coEvery { BiliHttpApi.getWebVideoShot(any(), any(), any(), any()) } returns
@@ -637,26 +619,6 @@ class VideoPlayRepositoryUnitTest {
 
             coVerify {
                 BiliHttpApi.getWebVideoShot(aid = eq(AID), cid = eq(CID))
-            }
-        }
-
-    @Test
-    @Disabled("Video shots are Web-only")
-    fun `getVideoShot App calls getAppVideoShot with aid and cid`() =
-        runTest {
-            coEvery { BiliHttpApi.getAppVideoShot(any(), any()) } returns
-                BiliResponse(
-                    code = 0,
-                    message = "",
-                    data =
-                        dev.frost819.newbv.biliapi.http.entity.video
-                            .VideoShot(),
-                )
-
-            repository.getVideoShot(aid = AID, cid = CID, preferApiType = ApiType.App)
-
-            coVerify {
-                BiliHttpApi.getAppVideoShot(aid = eq(AID), cid = eq(CID))
             }
         }
 

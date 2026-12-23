@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.detail
 
+import androidx.compose.runtime.mutableIntStateOf
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -249,7 +250,7 @@ private fun VideoDetailContent(
     var showPartListDialog by remember { mutableStateOf(false) }
     var showSeasonListDialog by remember { mutableStateOf(false) }
     var showFavoriteDialog by remember { mutableStateOf(false) }
-    var seasonDialogSectionIndex by remember { mutableStateOf(0) }
+    var seasonDialogSectionIndex by remember { mutableIntStateOf(0) }
     var seasonDialogEpisodes by remember { mutableStateOf<List<Episode>>(emptyList()) }
     var seasonDialogTitle by remember { mutableStateOf("") }
     var showCommentsDialog by remember { mutableStateOf(false) }

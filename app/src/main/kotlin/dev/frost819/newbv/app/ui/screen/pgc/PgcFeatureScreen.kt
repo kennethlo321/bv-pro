@@ -396,9 +396,9 @@ private fun SeasonActionButton(
     text: String,
     icon: ImageVector,
     highlighted: Boolean,
+    modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     dev.frost819.newbv.app.ui.component.GlassSurface(
         modifier =

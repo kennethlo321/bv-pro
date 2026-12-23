@@ -1,8 +1,10 @@
 package dev.frost819.newbv.app.ui.screen.settings.content
 
+import java.util.Locale
 import dev.frost819.newbv.core.l10n.str
 import android.app.ActivityManager
 import android.content.Context
+import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Environment
@@ -91,11 +93,19 @@ fun InfoSetting(
         remember {
             runCatching {
                 // Context.display 要 Android 11 才有，旧系统也能用的是 DisplayManager
-                val mode =
+                val display =
                     (context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager)
                         .getDisplay(Display.DEFAULT_DISPLAY)
-                        .mode
-                Triple(mode.physicalWidth, mode.physicalHeight, mode.refreshRate)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val mode = display.mode
+                    Triple(mode.physicalWidth, mode.physicalHeight, mode.refreshRate)
+                } else {
+                    // Android 5 没有显示模式，直接取屏幕的实际大小
+                    val size = Point()
+                    @Suppress("DEPRECATION")
+                    display.getRealSize(size)
+                    Triple(size.x, size.y, display.refreshRate)
+                }
             }.getOrDefault(Triple(0, 0, 0f))
         }
 
@@ -111,7 +121,7 @@ fun InfoSetting(
         InfoRow(str(R.string.info_setting_2), Build.MANUFACTURER)
         InfoRow(str(R.string.info_setting_3), "${Build.MODEL} (${Build.PRODUCT})")
         InfoRow(str(R.string.info_setting_4), "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        InfoRow(str(R.string.info_setting_5), "${screenInfo.first}×${screenInfo.second} @ ${String.format("%.1f", screenInfo.third)} fps")
+        InfoRow(str(R.string.info_setting_5), "${screenInfo.first}×${screenInfo.second} @ ${String.format(Locale.US, "%.1f", screenInfo.third)} fps")
         if (Build.VERSION.SDK_INT >= 31) {
             InfoRow("SOC", "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}")
         }

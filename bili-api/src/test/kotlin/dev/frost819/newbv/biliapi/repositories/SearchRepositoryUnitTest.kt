@@ -6,7 +6,6 @@ import dev.frost819.newbv.biliapi.entity.search.Hotword
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import dev.frost819.newbv.biliapi.http.entity.BiliResponse
 import dev.frost819.newbv.biliapi.http.entity.search.KeywordSuggest
-import dev.frost819.newbv.biliapi.http.entity.search.SearchTendingData
 import dev.frost819.newbv.biliapi.http.entity.search.WebSearchSquareData
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -15,7 +14,6 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 /**
@@ -111,49 +109,6 @@ class SearchRepositoryUnitTest {
             val result = repository.getSearchHotwords(limit = 10, preferApiType = ApiType.Web)
 
             assertThat(result).isEmpty()
-        }
-
-    @Test
-    @Disabled("Search hotwords are Web-only")
-    fun `getSearchHotwords App maps trending list to Hotword`() =
-        runTest {
-            val tendingData =
-                SearchTendingData(
-                    trackId = "track-2",
-                    list =
-                        listOf(
-                            SearchTendingData.Hotword(
-                                position = 1,
-                                keyword = "app-kw1",
-                                showName = "App詞1",
-                                icon = "icon1",
-                                hotId = 100,
-                                isCommercial = 0,
-                            ),
-                        ),
-                    hotwordEggInfo = 0,
-                )
-            coEvery { BiliHttpApi.getSearchTrendRank(any()) } returns
-                BiliResponse(code = 0, message = "", data = tendingData)
-
-            val result = repository.getSearchHotwords(limit = 30, preferApiType = ApiType.App)
-
-            assertThat(result).hasSize(1)
-            assertThat(result[0].keyword).isEqualTo("app-kw1")
-            assertThat(result[0].showName).isEqualTo("App詞1")
-            assertThat(result[0].icon).isEqualTo("icon1")
-        }
-
-    @Test
-    @Disabled("Search hotwords are Web-only")
-    fun `getSearchHotwords App always requests limit of 50`() =
-        runTest {
-            coEvery { BiliHttpApi.getSearchTrendRank(any()) } returns
-                BiliResponse(code = 0, message = "", data = tendingDataEmpty())
-
-            repository.getSearchHotwords(limit = 10, preferApiType = ApiType.App)
-
-            coVerify { BiliHttpApi.getSearchTrendRank(eq(50)) }
         }
 
     // ------------------------------------------------------------------
@@ -544,12 +499,5 @@ class SearchRepositoryUnitTest {
                     trackId = "",
                     list = emptyList(),
                 ),
-        )
-
-    private fun tendingDataEmpty() =
-        SearchTendingData(
-            trackId = "",
-            list = emptyList(),
-            hotwordEggInfo = 0,
         )
 }

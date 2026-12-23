@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.data
 
+import java.util.Collections
 import dev.frost819.newbv.app.entity.player.VideoListItem
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.entity.video.RelatedVideo
@@ -174,7 +175,8 @@ class VideoInfoRepository
         }
 
         /** 已查过分 P 的视频（含只有一个分 P 的），换列表时清空，见 [updateUgcPages]。 */
-        private val pagesChecked: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+        // 不用 ConcurrentHashMap.newKeySet()：Android 7 才有，在 Android 5 / 6 上会闪退
+        private val pagesChecked: MutableSet<Long> = Collections.newSetFromMap(ConcurrentHashMap())
 
         /**
          * 加载列表中 [aroundAid] 前后各 [PAGES_WINDOW] 个视频的 UGC 分 P 信息。
@@ -234,6 +236,28 @@ class VideoInfoRepository
             }
         }
 
+        /** 番剧分集的观看进度：cid → 秒（-1 表示已看完），见 [rememberEpisodeProgress]。 */
+        private val episodeProgress = ConcurrentHashMap<Long, Int>()
+
+        /**
+         * 记下番剧分集的观看进度。
+         *
+         * 番剧的观看记录与投稿视频分开存放，按投稿视频查到的历史可能是旧的，
+         * 因此番剧详情页查到的进度和播放器刚看到的位置都记在这里，再次播放时优先采用。
+         */
+        fun rememberEpisodeProgress(
+            cid: Long,
+            seconds: Int,
+        ) {
+            if (cid != 0L) episodeProgress[cid] = seconds
+        }
+
+        /** 打开番剧详情页时清空：服务器会给出最新进度，且期间可能换过账号。 */
+        fun forgetEpisodeProgress() = episodeProgress.clear()
+
+        /** 分集的观看进度（秒，-1 表示已看完）；不知道时为 null。 */
+        fun episodeProgress(cid: Long): Int? = episodeProgress[cid]
+
         /**
          * 更新视频交互状态（仅交互字段，不影响历史进度），并通知详情页与播放器。
          *
@@ -268,6 +292,7 @@ class VideoInfoRepository
             _videoDetail.update { null }
             _relatedVideos.update { emptyList() }
             _videoSharedState.update { null }
+            episodeProgress.clear()
         }
 
         private companion object {

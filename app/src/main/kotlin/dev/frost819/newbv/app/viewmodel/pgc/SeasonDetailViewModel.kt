@@ -104,6 +104,7 @@ class SeasonDetailViewModel
         val uiEffect: SharedFlow<SeasonDetailUiEffect> = _uiEffect.asSharedFlow()
 
         init {
+            videoInfoRepository.forgetEpisodeProgress()
             loadSeasonDetail()
             // 与 UGC 详情页一致：监听播放器写入的共享历史，返回详情页后实时回显"上次看到"
             viewModelScope.launch {
@@ -332,10 +333,15 @@ class SeasonDetailViewModel
                                 cid = ep.cid,
                                 epid = ep.epid,
                                 seasonId = detail.seasonId,
+                                subType = detail.subType,
                                 title = ep.title,
                             )
                         }
                 videoInfoRepository.updateVideoList(episodeList)
+                // 播放器据此从上次的位置继续
+                with(_uiState.value) {
+                    videoInfoRepository.rememberEpisodeProgress(historyLastPlayedCid, historyLastPlayedTime)
+                }
             }
 
             viewModelScope.launch {

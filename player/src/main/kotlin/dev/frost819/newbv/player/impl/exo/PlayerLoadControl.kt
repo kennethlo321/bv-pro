@@ -1,5 +1,6 @@
 package dev.frost819.newbv.player.impl.exo
 
+import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 

@@ -51,7 +51,7 @@ class ReplyFooterRowTest {
         )
 
     @Composable
-    private fun renderFooter(
+    private fun RenderFooter(
         replyList: ReplyListState,
         onRetry: () -> Unit = {},
         onLoadMore: () -> Unit = {},
@@ -76,7 +76,7 @@ class ReplyFooterRowTest {
                 expanded = true,
                 loaded = true,
             )
-        composeRule.setContent { renderFooter(replyList, onLoadMore = { loadMoreCalls++ }) }
+        composeRule.setContent { RenderFooter(replyList, onLoadMore = { loadMoreCalls++ }) }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("更多回覆").assertIsDisplayed().performClick()
@@ -98,7 +98,7 @@ class ReplyFooterRowTest {
                 loaded = true,
                 loadingMore = true,
             )
-        composeRule.setContent { renderFooter(replyList) }
+        composeRule.setContent { RenderFooter(replyList) }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("回覆載入中…").assertIsDisplayed()
@@ -119,7 +119,7 @@ class ReplyFooterRowTest {
                 loaded = true,
                 loadMoreError = true,
             )
-        composeRule.setContent { renderFooter(replyList, onLoadMore = { retryCalls++ }) }
+        composeRule.setContent { RenderFooter(replyList, onLoadMore = { retryCalls++ }) }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("載入失敗").assertIsDisplayed()
@@ -133,7 +133,7 @@ class ReplyFooterRowTest {
     fun initialError_showsRetry() {
         var retryCalls = 0
         val replyList = ReplyListState(rootRpid = 1L, expanded = true, initialError = true)
-        composeRule.setContent { renderFooter(replyList, onRetry = { retryCalls++ }) }
+        composeRule.setContent { RenderFooter(replyList, onRetry = { retryCalls++ }) }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("回覆載入失敗").assertIsDisplayed()

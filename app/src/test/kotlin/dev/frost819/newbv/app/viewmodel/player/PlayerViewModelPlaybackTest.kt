@@ -9,6 +9,7 @@ import dev.frost819.newbv.app.entity.player.VideoListItem
 import dev.frost819.newbv.app.ui.state.player.PlayerState
 import dev.frost819.newbv.app.ui.state.player.PlayerUiState
 import dev.frost819.newbv.app.util.VideoCapabilityProvider
+import dev.frost819.newbv.biliapi.entity.video.HeartbeatVideoType
 import dev.frost819.newbv.biliapi.entity.video.VideoDetail
 import dev.frost819.newbv.biliapi.http.entity.BiliApiException
 import dev.frost819.newbv.biliapi.repositories.VideoPlayRepository
@@ -67,6 +68,7 @@ class PlayerViewModelPlaybackTest {
         every { info.relatedVideos } returns MutableStateFlow(emptyList())
         every { info.videoDetail } returns MutableStateFlow<VideoDetail?>(null)
         every { info.videoSharedState } returns shared
+        every { info.episodeProgress(any()) } returns null
         every { info.updateHistory(any(), any(), any()) } answers { history.add(secondArg<Int>() to thirdArg<Long>()) }
         val cap = mockk<VideoCapabilityProvider>()
         every { cap.isDecodable(any()) } returns true
@@ -167,6 +169,116 @@ class PlayerViewModelPlaybackTest {
             loadRefusedByVideoApi(epid = null)
 
             coVerify(exactly = 0) { play.getPgcPlayData(any(), any(), any(), any(), any()) }
+        }
+
+    // ── 番剧：观看记录 ─────────────────
+
+    /** [PlayerViewModel.init] 会启动不断循环的时钟，测试结束前须停掉，否则 runTest 永远等不完。 */
+    private fun watching(body: suspend () -> Unit) =
+        runTest(d) {
+            try {
+                body()
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    private fun openEpisode(epid: Int?) {
+        vm.init(
+            aid = 1,
+            cid = 11,
+            epid = epid,
+            title = "ep",
+            lastPlayed = 0,
+            fromSeason = false,
+            subType = 0,
+            seasonId = 0,
+            authorName = "",
+        )
+    }
+
+    private fun episodes() =
+        listOf(
+            VideoListItem(aid = 1, cid = 11, epid = 77, seasonId = 500, subType = 4, title = "ep1"),
+            VideoListItem(aid = 2, cid = 22, epid = 78, seasonId = 500, subType = 4, title = "ep2"),
+        )
+
+    /** 播放中离开，等待后台上报完成。 */
+    private fun leaveAt(positionMs: Long) {
+        every { Prefs.incognitoMode } returns false
+        every { player.currentPosition } returns positionMs
+        every { player.duration } returns 1_400_000L
+        listener().onPlay()
+        vm.trySendHeartbeat()
+        Thread.sleep(300)
+    }
+
+    @Test
+    fun `episode is reported as part of its season`() =
+        watching {
+            list.value = episodes()
+            openEpisode(epid = 77)
+            leaveAt(90_000L)
+
+            coVerify {
+                play.sendHeartbeat(
+                    aid = 1,
+                    cid = 11,
+                    time = 90,
+                    type = HeartbeatVideoType.Season,
+                    subType = 4,
+                    epid = 77,
+                    seasonId = 500,
+                    preferApiType = any(),
+                )
+            }
+            verify { info.rememberEpisodeProgress(11, 90) }
+        }
+
+    @Test
+    fun `next episode keeps being reported as part of its season`() =
+        watching {
+            list.value = episodes()
+            openEpisode(epid = 77)
+            vm.playNewVideo(episodes()[1])
+
+            assertThat(vm.uiState.value.seasonId).isEqualTo(500)
+            assertThat(vm.uiState.value.subType).isEqualTo(4)
+        }
+
+    @Test
+    fun `ordinary video is reported as a video`() =
+        watching {
+            list.value = videos(1, 2)
+            openEpisode(epid = null)
+            leaveAt(90_000L)
+
+            coVerify { play.sendHeartbeat(aid = 1, cid = 11, time = 90, preferApiType = any()) }
+            verify(exactly = 0) { info.rememberEpisodeProgress(any(), any()) }
+        }
+
+    @Test
+    fun `episode resumes from the season's progress, not the older video history`() =
+        watching {
+            list.value = episodes()
+            shared.value = VideoSharedState(aid = 1, lastPlayedCid = 11, lastPlayedTime = 30)
+            every { info.episodeProgress(11) } returns 600
+            openEpisode(epid = 77)
+            vm.loadVideoDetail(1)
+
+            assertThat(vm.uiState.value.lastPlayed).isEqualTo(600)
+        }
+
+    @Test
+    fun `finished episode starts from the beginning`() =
+        watching {
+            list.value = episodes()
+            shared.value = VideoSharedState(aid = 1, lastPlayedCid = 11, lastPlayedTime = 30)
+            every { info.episodeProgress(11) } returns -1
+            openEpisode(epid = 77)
+            vm.loadVideoDetail(1)
+
+            assertThat(vm.uiState.value.lastPlayed).isEqualTo(0)
         }
 
     // ── 播放意图：缓冲 / 加载期间的暂停必须生效 ─────────────────

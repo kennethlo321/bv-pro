@@ -1,8 +1,8 @@
 package dev.frost819.newbv.app.ui.screen.player
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.app.Activity
 import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -173,7 +173,7 @@ fun NavGraphBuilder.livePlayerScreen(navController: NavController) {
  */
 @Composable
 private fun PlayerWindowEffect(keepScreenOn: Boolean) {
-    val window = (LocalContext.current as? Activity)?.window
+    val window = LocalActivity.current?.window
 
     // 全屏 + 隐藏系统栏
     DisposableEffect(window) {

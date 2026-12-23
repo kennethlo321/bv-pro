@@ -350,16 +350,19 @@ class PlayerViewModel
             authorMid: Long = 0,
             authorName: String,
         ) {
+            // 从番剧详情页进入时，播放列表带有该分集所属的 season，上报观看记录要用
+            val episode =
+                epid?.takeIf { it != 0 }?.let { id -> videoInfoRepository.videoList.value.firstOrNull { it.epid == id } }
             _uiState.update {
                 it.copy(
                     aid = aid,
                     cid = cid,
                     epid = epid.takeIf { it != null && it != 0 },
-                    seasonId = seasonId,
+                    seasonId = episode?.seasonId ?: seasonId,
                     title = title,
                     lastPlayed = lastPlayed,
                     fromSeason = fromSeason,
-                    subType = subType,
+                    subType = episode?.subType ?: subType,
                     authorMid = authorMid,
                     authorName = authorName,
                     // 按用户偏好重置媒体格式，避免沿用上一个视频的画质/编码
@@ -412,14 +415,29 @@ class PlayerViewModel
                         // 无历史：使用详情默认（第一个）分 P
                         else -> detail?.cid ?: state.cid
                     }
+                val resumeAt =
+                    resumeSeconds(state.isPgc, targetCid, historyTime.takeIf { targetCid == historyCid })
                 state.copy(
                     cid = targetCid,
-                    // 仅当目标就是历史分 P（且未看完）时才应用断点进度
-                    lastPlayed = if (targetCid == historyCid && historyTime > 0) historyTime else 0,
+                    lastPlayed = resumeAt,
                     authorMid = detail?.author?.mid ?: state.authorMid,
                     authorName = detail?.author?.name ?: state.authorName,
                 )
             }
+        }
+
+        /**
+         * 分 P / 分集应从第几秒继续；没看过或已看完时为 0。
+         *
+         * @param archiveTime 投稿视频接口查到的历史进度，不属于该 cid 时为 null
+         */
+        private fun resumeSeconds(
+            isPgc: Boolean,
+            cid: Long,
+            archiveTime: Int?,
+        ): Int {
+            val episodeTime = if (isPgc) videoInfoRepository.episodeProgress(cid) else null
+            return (episodeTime ?: archiveTime ?: 0).coerceAtLeast(0)
         }
 
         /**
@@ -834,6 +852,7 @@ class PlayerViewModel
                     cid = newVideo.cid,
                     epid = newVideo.epid,
                     seasonId = newVideo.seasonId ?: 0,
+                    subType = newVideo.subType ?: 0,
                     title = newVideo.title,
                     // 作者信息立即取列表项携带值（相关视频卡片已有），详情加载完成后以详情为准覆盖；
                     // 缺失时置空而不是沿用，避免 UP 主页仍指向上一个视频的 UP 主
@@ -887,9 +906,13 @@ class PlayerViewModel
                             authorName = detail?.author?.name ?: state.authorName,
                         )
                     }
-                    if (historyCid == newVideo.cid && historyTime > 0) {
-                        applyHistoryProgress(newVideo, historyTime)
-                    }
+                    val resumeAt =
+                        resumeSeconds(
+                            isPgc = (newVideo.epid ?: 0) != 0,
+                            cid = newVideo.cid,
+                            archiveTime = historyTime.takeIf { historyCid == newVideo.cid },
+                        )
+                    if (resumeAt > 0) applyHistoryProgress(newVideo, resumeAt)
                 }
             }
             if (shouldUpdateList) {
@@ -1525,6 +1548,7 @@ class PlayerViewModel
             if (updateLocal) {
                 videoInfoRepository.updateHistory(state.aid, reportTime, state.cid)
             }
+            if (state.isPgc) videoInfoRepository.rememberEpisodeProgress(state.cid, reportTime)
 
             if (!Prefs.incognitoMode) {
                 heartbeatJob?.cancel()
@@ -1551,7 +1575,8 @@ class PlayerViewModel
         ) {
             try {
                 val apiType = getApiType()
-                if (!state.fromSeason) {
+                // 番剧须按番剧上报，否则只会记成看过某个投稿视频，番剧页不知道看到第几集
+                if (!state.isPgc || state.seasonId == 0) {
                     videoPlayRepository.sendHeartbeat(
                         aid = state.aid,
                         cid = state.cid,
@@ -1886,6 +1911,7 @@ class PlayerViewModel
                             title = target.title,
                             epid = target.video.epid,
                             seasonId = target.video.seasonId,
+                            subType = target.video.subType,
                         ),
                     )
             }
