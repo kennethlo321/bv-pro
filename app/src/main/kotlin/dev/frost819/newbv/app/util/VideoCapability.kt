@@ -52,6 +52,26 @@ interface VideoCapabilityProvider {
      * @return 值得尝试解码返回 true。
      */
     fun isDecodable(profile: VideoDecodeProfile): Boolean
+
+    /**
+     * 本机硬件解码该视频格式的把握，供「自动」选择编码时排序。
+     *
+     * 只看 [isDecodable] 不够：不少电视没有 AV1 芯片，但系统自带软件解码器，
+     * 能放却要靠 CPU 硬撑，容易掉帧发热。
+     */
+    fun hardwareDecode(profile: VideoDecodeProfile): HardwareDecode
+}
+
+/** 硬件解码的把握，按从好到差排列。 */
+enum class HardwareDecode {
+    /** 有硬件解码器，且上报支持该尺寸 / 帧率 / profile。 */
+    Supported,
+
+    /** 有硬件解码器，但上报的能力不足（厂商上报不一定可靠，仍值得一试）。 */
+    BeyondReported,
+
+    /** 没有硬件解码器。 */
+    None,
 }
 
 /**
@@ -92,6 +112,7 @@ class MediaCodecVideoCapabilityProvider(
 ) : VideoCapabilityProvider {
     private val logger = Loggers.get("VideoCapability")
     private val cache = mutableMapOf<String, Boolean>()
+    private val hardwareCache = mutableMapOf<String, HardwareDecode>()
 
     override fun isDecodable(profile: VideoDecodeProfile): Boolean {
         val mime = profile.codec.mimeType ?: return true
@@ -102,21 +123,42 @@ class MediaCodecVideoCapabilityProvider(
         return cache.getOrPut(key) { query(mime, profile, software) }
     }
 
+    override fun hardwareDecode(profile: VideoDecodeProfile): HardwareDecode {
+        val mime = profile.codec.mimeType ?: return HardwareDecode.None
+        // 用户强制软解时没有硬件可言
+        if (useSoftwareDecoder()) return HardwareDecode.None
+        val key = "$mime|${profile.width}x${profile.height}|${profile.frameRate}|${profile.codecs}"
+        return hardwareCache.getOrPut(key) {
+            runCatching {
+                val decoders = MediaCodecUtil.getDecoderInfos(mime, false, false).filter { it.hardwareAccelerated }
+                val format = profile.toFormat(mime)
+                when {
+                    decoders.isEmpty() -> HardwareDecode.None
+                    decoders.any { it.isFormatSupported(format) } -> HardwareDecode.Supported
+                    else -> HardwareDecode.BeyondReported
+                }
+            }.getOrDefault(HardwareDecode.None)
+                .also { logger.info { "Hardware decode ${profile.codec} ${profile.width}x${profile.height}: $it" } }
+        }
+    }
+
+    private fun VideoDecodeProfile.toFormat(mime: String): Format =
+        Format
+            .Builder()
+            .setSampleMimeType(mime)
+            .setWidth(width)
+            .setHeight(height)
+            .apply { frameRate?.let { setFrameRate(it) } }
+            .apply { codecs?.let { setCodecs(it) } }
+            .build()
+
     private fun query(
         mime: String,
         profile: VideoDecodeProfile,
         software: Boolean,
     ): Boolean =
         runCatching {
-            val format =
-                Format
-                    .Builder()
-                    .setSampleMimeType(mime)
-                    .setWidth(profile.width)
-                    .setHeight(profile.height)
-                    .apply { profile.frameRate?.let { setFrameRate(it) } }
-                    .apply { profile.codecs?.let { setCodecs(it) } }
-                    .build()
+            val format = profile.toFormat(mime)
             val selector = if (software) softwareSelector else MediaCodecSelector.DEFAULT
             val support = MediaCodecVideoRenderer.supportsFormat(context, selector, format)
             // 记录被乐观放行的「超出上报能力」结果，便于从用户日志定位厂商能力误报（如 #335）

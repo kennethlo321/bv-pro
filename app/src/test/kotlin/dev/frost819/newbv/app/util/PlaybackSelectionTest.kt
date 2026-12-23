@@ -42,7 +42,88 @@ class PlaybackSelectionTest {
     private fun capabilityByProfile(predicate: (VideoDecodeProfile) -> Boolean): VideoCapabilityProvider =
         object : VideoCapabilityProvider {
             override fun isDecodable(profile: VideoDecodeProfile): Boolean = predicate(profile)
+
+            override fun hardwareDecode(profile: VideoDecodeProfile) = HardwareDecode.None
         }
+
+    /** 什么编码都有软件解码、只有 [hardware] 里的有硬件解码的设备。 */
+    private fun device(vararg hardware: Pair<VideoCodec, HardwareDecode>): VideoCapabilityProvider =
+        object : VideoCapabilityProvider {
+            override fun isDecodable(profile: VideoDecodeProfile): Boolean = true
+
+            override fun hardwareDecode(profile: VideoDecodeProfile) = hardware.toMap()[profile.codec] ?: HardwareDecode.None
+        }
+
+    private fun allCodecs(
+        quality: Int,
+        width: Int = 1920,
+        height: Int = 1080,
+    ) = listOf(
+        dashVideo(quality, 7, "avc1.640028", width, height),
+        dashVideo(quality, 12, "hev1.1.6.L120.90", width, height),
+        dashVideo(quality, 13, "av01.0.08M.08", width, height),
+    )
+
+    private fun auto(
+        videos: List<DashVideo>,
+        device: VideoCapabilityProvider,
+        requested: Int = 80,
+    ) = pickDecodableProfile(playData(videos), requested, preferredCodec = null, capabilityProvider = device)
+
+    @Test
+    fun `auto picks AV1 when the device decodes it in hardware`() {
+        val tv =
+            device(
+                VideoCodec.AVC to HardwareDecode.Supported,
+                VideoCodec.HEVC to HardwareDecode.Supported,
+                VideoCodec.AV1 to HardwareDecode.Supported,
+            )
+        assertThat(auto(allCodecs(80), tv)).isEqualTo(PlaybackCandidate(80, VideoCodec.AV1))
+    }
+
+    @Test
+    fun `auto avoids AV1 that only software can decode`() {
+        val tv = device(VideoCodec.AVC to HardwareDecode.Supported, VideoCodec.HEVC to HardwareDecode.Supported)
+        assertThat(auto(allCodecs(80), tv)).isEqualTo(PlaybackCandidate(80, VideoCodec.HEVC))
+
+        val oldTv = device(VideoCodec.AVC to HardwareDecode.Supported)
+        assertThat(auto(allCodecs(80), oldTv)).isEqualTo(PlaybackCandidate(80, VideoCodec.AVC))
+    }
+
+    @Test
+    fun `auto prefers a codec whose reported limits fit`() {
+        val tv = device(VideoCodec.AV1 to HardwareDecode.BeyondReported, VideoCodec.HEVC to HardwareDecode.Supported)
+        assertThat(auto(allCodecs(120, 3840, 2160), tv, requested = 120))
+            .isEqualTo(PlaybackCandidate(120, VideoCodec.HEVC))
+    }
+
+    @Test
+    fun `auto never lowers the quality because of reported limits`() {
+        val tv = device(VideoCodec.AVC to HardwareDecode.BeyondReported)
+        assertThat(auto(allCodecs(80) + allCodecs(64, 1280, 720), tv)).isEqualTo(PlaybackCandidate(80, VideoCodec.AVC))
+    }
+
+    @Test
+    fun `auto without any hardware decoder uses the lightest codec`() {
+        assertThat(auto(allCodecs(80), device())).isEqualTo(PlaybackCandidate(80, VideoCodec.AVC))
+    }
+
+    @Test
+    fun `auto skips 4K that only software can decode`() {
+        val tv = device(VideoCodec.AVC to HardwareDecode.Supported)
+        val uhd = allCodecs(120, 3840, 2160).filter { it.codecId != 7 }
+        assertThat(auto(uhd + allCodecs(80), tv, requested = 120)).isEqualTo(PlaybackCandidate(80, VideoCodec.AVC))
+        // 只有 4K 可选时照放
+        assertThat(auto(uhd, tv, requested = 120)).isEqualTo(PlaybackCandidate(120, VideoCodec.HEVC))
+    }
+
+    @Test
+    fun `chosen codec is kept even when only software decodes it`() {
+        val tv = device(VideoCodec.AVC to HardwareDecode.Supported)
+        val candidate =
+            pickDecodableProfile(playData(allCodecs(80)), 80, preferredCodec = VideoCodec.AV1, capabilityProvider = tv)
+        assertThat(candidate).isEqualTo(PlaybackCandidate(80, VideoCodec.AV1))
+    }
 
     @Test
     fun `collectCodecs falls back to dash tracks when codec table empty`() {

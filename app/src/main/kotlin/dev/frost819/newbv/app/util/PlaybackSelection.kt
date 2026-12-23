@@ -71,43 +71,100 @@ fun findTrack(
     codec: VideoCodec,
 ): DashVideo? = data.dashVideos.firstOrNull { it.quality == quality && trackMatchesCodec(it, codec) }
 
+/** 该 DASH 流的解码需求。 */
+fun DashVideo.toDecodeProfile(codec: VideoCodec): VideoDecodeProfile =
+    VideoDecodeProfile(
+        codec = codec,
+        width = width,
+        height = height,
+        frameRate = frameRate.toFloatOrNull(),
+        codecs = codecs,
+    )
+
+/** 指定了编码时的尝试次序。 */
+private val FALLBACK_ORDER = listOf(VideoCodec.HEVC, VideoCodec.AV1, VideoCodec.AVC, VideoCodec.DVH1)
+
+/** 自动：有硬件解码时越新的编码同画质下越省流量。 */
+private val HARDWARE_ORDER = listOf(VideoCodec.AV1, VideoCodec.HEVC, VideoCodec.AVC, VideoCodec.DVH1)
+
+/** 自动：只能软件解码时越旧的编码越省 CPU。 */
+private val SOFTWARE_ORDER = listOf(VideoCodec.AVC, VideoCodec.HEVC, VideoCodec.AV1, VideoCodec.DVH1)
+
+/** 超过这个短边（像素）的软件解码在电视上基本放不动。 */
+private const val SOFTWARE_MAX_SHORT_SIDE = 1080
+
+/**
+ * 某画质下各编码的尝试次序。
+ *
+ * @param preferredCodec 用户指定的编码，排在最前；null 表示自动：先硬件解码
+ *   （上报支持的在前，上报能力不足的在后），再软件解码。
+ */
+fun orderCodecs(
+    data: PlayData,
+    quality: Int,
+    preferredCodec: VideoCodec?,
+    capabilityProvider: VideoCapabilityProvider,
+): List<VideoCodec> {
+    val available = collectCodecs(data, quality)
+    if (preferredCodec != null) {
+        return (listOf(preferredCodec) + FALLBACK_ORDER).distinct().filter { it in available }
+    }
+    val hardware =
+        available.associateWith { codec ->
+            findTrack(data, quality, codec)?.let { capabilityProvider.hardwareDecode(it.toDecodeProfile(codec)) }
+                ?: HardwareDecode.None
+        }
+    return available.sortedWith(
+        compareBy(
+            { hardware.getValue(it) },
+            { (if (hardware[it] == HardwareDecode.None) SOFTWARE_ORDER else HARDWARE_ORDER).indexOf(it) },
+        ),
+    )
+}
+
+/**
+ * 自动模式下该画质是否放得动：有任一编码能硬件解码，或尺寸小到软件解码也行。
+ *
+ * 只依据「有没有硬件解码器」，不看厂商上报的尺寸 / 帧率，避免误降档。
+ */
+private fun playsSmoothly(
+    data: PlayData,
+    quality: Int,
+    capabilityProvider: VideoCapabilityProvider,
+): Boolean =
+    collectCodecs(data, quality).any { codec ->
+        val track = findTrack(data, quality, codec) ?: return@any false
+        minOf(track.width, track.height) <= SOFTWARE_MAX_SHORT_SIDE ||
+            capabilityProvider.hardwareDecode(track.toDecodeProfile(codec)) != HardwareDecode.None
+    }
+
 /**
  * 按「目标画质优先、逐档降级 + 编码偏好」挑选首个本机可解码的组合。
  *
  * @param data 播放数据。
  * @param requestedQualityId 用户期望画质（qn）。
- * @param preferredCodec 用户偏好的编码，排在最前。
+ * @param preferredCodec 用户偏好的编码，排在最前；null 表示自动，见 [orderCodecs]。
  * @param capabilityProvider 设备解码能力查询器。
  * @return 可解码组合；全部不可解码时返回 null（交由运行时回退兜底）。
  */
 fun pickDecodableProfile(
     data: PlayData,
     requestedQualityId: Int,
-    preferredCodec: VideoCodec,
+    preferredCodec: VideoCodec?,
     capabilityProvider: VideoCapabilityProvider,
 ): PlaybackCandidate? {
-    val qualities = orderQualities(data.dashVideos.map { it.quality }, requestedQualityId)
-    val codecOrder =
-        listOf(
-            preferredCodec,
-            VideoCodec.HEVC,
-            VideoCodec.AV1,
-            VideoCodec.AVC,
-            VideoCodec.DVH1,
-        ).distinct()
+    val all = orderQualities(data.dashVideos.map { it.quality }, requestedQualityId)
+    val qualities =
+        if (preferredCodec == null) {
+            // 放不动的画质排到最后（全部放不动时维持原有次序）
+            all.partition { playsSmoothly(data, it, capabilityProvider) }.let { (smooth, heavy) -> smooth + heavy }
+        } else {
+            all
+        }
     for (quality in qualities) {
-        val available = collectCodecs(data, quality).toSet()
-        for (codec in codecOrder.filter { it in available }) {
+        for (codec in orderCodecs(data, quality, preferredCodec, capabilityProvider)) {
             val track = findTrack(data, quality, codec) ?: continue
-            val profile =
-                VideoDecodeProfile(
-                    codec = codec,
-                    width = track.width,
-                    height = track.height,
-                    frameRate = track.frameRate.toFloatOrNull(),
-                    codecs = track.codecs,
-                )
-            if (capabilityProvider.isDecodable(profile)) {
+            if (capabilityProvider.isDecodable(track.toDecodeProfile(codec))) {
                 return PlaybackCandidate(quality, codec)
             }
         }

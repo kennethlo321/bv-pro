@@ -22,11 +22,12 @@ import dev.frost819.newbv.app.ui.state.player.SeekerState
 import dev.frost819.newbv.app.util.PlaybackCandidate
 import dev.frost819.newbv.app.util.PlayerConstants
 import dev.frost819.newbv.app.util.VideoCapabilityProvider
-import dev.frost819.newbv.app.util.VideoDecodeProfile
 import dev.frost819.newbv.app.util.collectCodecs
 import dev.frost819.newbv.app.util.findTrack
+import dev.frost819.newbv.app.util.orderCodecs
 import dev.frost819.newbv.app.util.orderQualities
 import dev.frost819.newbv.app.util.pickDecodableProfile
+import dev.frost819.newbv.app.util.toDecodeProfile
 import dev.frost819.newbv.app.util.toPlaybackLoadErrorMessage
 import dev.frost819.newbv.app.util.trackMatchesCodec
 import dev.frost819.newbv.biliapi.entity.ApiType
@@ -163,6 +164,9 @@ class PlayerViewModel
 
         /** 本次播放已尝试过的「画质|编码」组合，用于解码回退去重与终止。 */
         private val attemptedDecodeProfiles = mutableSetOf<String>()
+
+        /** 当前视频已在播放器菜单手动选过编码：之后换画质不再自动另选。 */
+        private var codecChosenByUser = false
 
         /** 本次播放已尝试过的音轨，用于音频解码回退去重与终止。 */
         private val attemptedAudioFallbacks = mutableSetOf<Audio>()
@@ -369,7 +373,7 @@ class PlayerViewModel
                     mediaProfileState =
                         MediaProfileState(
                             qualityId = Prefs.defaultQuality.code,
-                            videoCodec = Prefs.defaultVideoCodec,
+                            videoCodec = Prefs.defaultVideoCodec ?: VideoCodec.AVC,
                             audio = Prefs.defaultAudio,
                         ),
                 )
@@ -878,12 +882,13 @@ class PlayerViewModel
                     mediaProfileState =
                         MediaProfileState(
                             qualityId = Prefs.defaultQuality.code,
-                            videoCodec = Prefs.defaultVideoCodec,
+                            videoCodec = Prefs.defaultVideoCodec ?: VideoCodec.AVC,
                             audio = Prefs.defaultAudio,
                         ),
                 )
             }
             resetFallbackState()
+            codecChosenByUser = false
 
             // 通知 UI 层重载弹幕/字幕（非阻塞，避免卡住 playNewVideo）
             viewModelScope.launch { _videoSwitchEvent.emit(VideoSwitchEvent(newVideo.aid, newVideo.cid)) }
@@ -1013,8 +1018,15 @@ class PlayerViewModel
             val old = _uiState.value.mediaProfileState
             val new =
                 when (action) {
-                    is MediaProfileSettingAction.SetQuality -> old.copy(qualityId = action.qualityId)
-                    is MediaProfileSettingAction.SetVideoCodec -> old.copy(videoCodec = action.codec)
+                    is MediaProfileSettingAction.SetQuality ->
+                        old.copy(
+                            qualityId = action.qualityId,
+                            videoCodec = autoCodecFor(action.qualityId) ?: old.videoCodec,
+                        )
+                    is MediaProfileSettingAction.SetVideoCodec -> {
+                        codecChosenByUser = true
+                        old.copy(videoCodec = action.codec)
+                    }
                     is MediaProfileSettingAction.SetAudio -> old.copy(audio = action.audio)
                 }
             if (old == new) return
@@ -1200,38 +1212,20 @@ class PlayerViewModel
         private fun nextDecodeCandidate(current: MediaProfileState): PlaybackCandidate? {
             val data = playData ?: return null
             val qualities = orderQualities(data.dashVideos.map { it.quality }, Prefs.defaultQuality.code)
-            val codecOrder =
-                listOf(
-                    Prefs.defaultVideoCodec,
-                    VideoCodec.HEVC,
-                    VideoCodec.AV1,
-                    VideoCodec.AVC,
-                    VideoCodec.DVH1,
-                ).distinct()
 
             // 按画质序 × 编码序生成候选，排除当前项与已尝试项；
             // requireDecodable=true 时再排除本机判定不可解码的项
             fun filteredCandidates(requireDecodable: Boolean): List<PlaybackCandidate> =
                 qualities.flatMap { quality ->
-                    val available = codecsFor(quality).toSet()
-                    codecOrder
-                        .filter { it in available }
+                    orderCodecs(data, quality, Prefs.defaultVideoCodec, videoCapabilityProvider)
                         .mapNotNull { codec ->
                             if (quality == current.qualityId && codec == current.videoCodec) return@mapNotNull null
                             if (profileKey(quality, codec) in attemptedDecodeProfiles) return@mapNotNull null
                             if (requireDecodable) {
                                 val track = trackFor(quality, codec) ?: return@mapNotNull null
-                                val decodable =
-                                    videoCapabilityProvider.isDecodable(
-                                        VideoDecodeProfile(
-                                            codec = codec,
-                                            width = track.width,
-                                            height = track.height,
-                                            frameRate = track.frameRate.toFloatOrNull(),
-                                            codecs = track.codecs,
-                                        ),
-                                    )
-                                if (!decodable) return@mapNotNull null
+                                if (!videoCapabilityProvider.isDecodable(track.toDecodeProfile(codec))) {
+                                    return@mapNotNull null
+                                }
                             }
                             PlaybackCandidate(quality, codec)
                         }
@@ -1316,7 +1310,7 @@ class PlayerViewModel
             val availableCodecs = codecsFor(targetQualityId)
             val targetCodec =
                 candidate?.codec
-                    ?: Prefs.defaultVideoCodec.takeIf { it in availableCodecs }
+                    ?: Prefs.defaultVideoCodec?.takeIf { it in availableCodecs }
                     ?: availableCodecs.minByOrNull { it.ordinal }
             val targetAudio = calculateTargetAudio(availableAudioList, Prefs.defaultAudio)
 
@@ -1425,6 +1419,12 @@ class PlayerViewModel
         /** 指定画质下的可用编码（对当前 [playData] 取，空播放数据返回空）。 */
         private fun codecsFor(qualityId: Int): List<VideoCodec> =
             playData?.let { collectCodecs(it, qualityId) } ?: emptyList()
+
+        /** 自动模式下该画质最合适的编码；用户指定了编码（设置或播放器菜单）时返回 null。 */
+        private fun autoCodecFor(qualityId: Int): VideoCodec? {
+            if (codecChosenByUser || Prefs.defaultVideoCodec != null) return null
+            return playData?.let { orderCodecs(it, qualityId, null, videoCapabilityProvider).firstOrNull() }
+        }
 
         /** 查找指定画质 + 编码的 DASH 流（对当前 [playData] 取）。 */
         private fun trackFor(
@@ -1967,25 +1967,26 @@ class PlayerViewModel
  *
  * @param requestedQualityId 服务端可用且最接近用户偏好的画质（qn）
  * @param selected 能力感知选流选中的组合；null 表示能力判定无可用组合（交由运行时回退提示）
- * @param preferredCodec 用户偏好的编码
+ * @param preferredCodec 用户偏好的编码；null 表示自动，此时不提示编码
  * @param targetQualityCodecs 选中画质下服务端提供的编码
  * @return 提示文案；无需提示时返回 null
  */
 internal fun decodeFallbackNotice(
     requestedQualityId: Int,
     selected: PlaybackCandidate?,
-    preferredCodec: VideoCodec,
+    preferredCodec: VideoCodec?,
     targetQualityCodecs: List<VideoCodec>,
 ): String? {
     if (selected == null) return null
     val qualityDowngraded = selected.quality < requestedQualityId
-    val codecDowngraded = selected.codec != preferredCodec && preferredCodec in targetQualityCodecs
+    val missedCodec = preferredCodec?.takeIf { it != selected.codec && it in targetQualityCodecs }
+    val codecDowngraded = missedCodec != null
     if (!qualityDowngraded && !codecDowngraded) return null
 
     val unsupported =
         buildList {
             if (qualityDowngraded) add(Resolution.fromCode(requestedQualityId).displayName)
-            if (codecDowngraded) add(preferredCodec.displayName)
+            if (missedCodec != null) add(missedCodec.displayName)
         }
     val actual =
         buildList {

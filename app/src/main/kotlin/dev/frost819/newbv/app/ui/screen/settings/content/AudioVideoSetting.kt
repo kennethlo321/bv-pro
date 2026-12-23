@@ -24,6 +24,7 @@ import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutsStore
 import dev.frost819.newbv.app.ui.component.settings.OptionDialog
 import dev.frost819.newbv.app.ui.component.settings.SettingListItem
 import dev.frost819.newbv.app.ui.component.settings.SettingSwitchListItem
+import dev.frost819.newbv.app.ui.component.settings.VideoCodecOption
 import dev.frost819.newbv.app.ui.component.settings.displayName
 import dev.frost819.newbv.app.ui.screen.settings.SettingsMenuNavItem
 import dev.frost819.newbv.data.datastore.ActionAfterPlay
@@ -31,7 +32,6 @@ import dev.frost819.newbv.data.datastore.Audio
 import dev.frost819.newbv.data.datastore.PlaySpeed
 import dev.frost819.newbv.data.datastore.Prefs
 import dev.frost819.newbv.data.datastore.Resolution
-import dev.frost819.newbv.data.datastore.VideoCodec
 
 /**
  * 音视频设置页。
@@ -50,7 +50,7 @@ fun AudioVideoSetting(modifier: Modifier = Modifier) {
     var showPlayerCustomShortcutsDialog by remember { mutableStateOf(false) }
 
     var selectedResolution by remember { mutableStateOf(Prefs.defaultQuality) }
-    var selectedVideoCodec by remember { mutableStateOf(Prefs.defaultVideoCodec) }
+    var selectedVideoCodec by remember { mutableStateOf(VideoCodecOption.of(Prefs.defaultVideoCodec)) }
     var selectedAudioCodec by remember { mutableStateOf(Prefs.defaultAudio) }
     var selectedPlaySpeed by remember { mutableStateOf(Prefs.defaultPlaySpeed) }
     var selectedActionAfterPlay by remember { mutableStateOf(Prefs.actionAfterPlay) }
@@ -142,11 +142,11 @@ fun AudioVideoSetting(modifier: Modifier = Modifier) {
 
     if (showVideoCodecDialog) {
         OptionDialog(
-            options = VideoCodec.entries.toTypedArray(),
+            options = VideoCodecOption.entries.toTypedArray(),
             selectedOption = selectedVideoCodec,
             onDismiss = { showVideoCodecDialog = false },
             onSelect = {
-                Prefs.defaultVideoCodec = it
+                Prefs.defaultVideoCodec = it.codec
                 selectedVideoCodec = it
             },
             getDisplayName = { it.displayName },

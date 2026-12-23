@@ -116,6 +116,9 @@ class PrefDelegate<T, P>(
  * @see BuvidGenerator
  */
 object Prefs {
+    /** [defaultVideoCodec] 为「自动」时存的值，不与任何编码的 ordinal 重叠。 */
+    private const val VIDEO_CODEC_AUTO = -1
+
     /** 持久化写入的协程作用域，使用 IO 调度器 + SupervisorJob（单次失败不影响后续）。 */
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -266,12 +269,12 @@ object Prefs {
         restore = { Resolution.fromCode(it) },
     )
 
-    /** 默认视频编码。 */
-    var defaultVideoCodec by pref(
+    /** 默认视频编码；null 表示自动，按本机的硬件解码能力选择。 */
+    var defaultVideoCodec by pref<VideoCodec?, Int>(
         PrefKeys.defaultVideoCodec,
-        VideoCodec.AV1,
-        save = { it.ordinal },
-        restore = { VideoCodec.fromCode(it) },
+        null,
+        save = { it?.ordinal ?: VIDEO_CODEC_AUTO },
+        restore = { if (it == VIDEO_CODEC_AUTO) null else VideoCodec.fromCode(it) },
     )
 
     /** 启用视频软解。 */

@@ -392,6 +392,7 @@
     <string name="video_interaction_dialog_4">已收藏</string>
     <string name="video_player_controller_1">%1$s：%2$s</string>
     <string name="video_player_controller_2">番劇不支援</string>
+    <string name="video_codec_auto">自動（優先硬體解碼）</string>
     <string name="video_player_controller_3">開</string>
     <string name="video_player_controller_4">關</string>
     <string name="watch_later_view_model_1">已新增到稍後再看</string>

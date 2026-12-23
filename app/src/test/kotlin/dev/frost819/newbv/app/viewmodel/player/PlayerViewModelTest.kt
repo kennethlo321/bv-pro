@@ -13,8 +13,10 @@ import dev.frost819.newbv.app.ui.state.player.MediaProfileState
 import dev.frost819.newbv.app.ui.state.player.PlayerState
 import dev.frost819.newbv.app.ui.state.player.PlayerUiEffect
 import dev.frost819.newbv.app.ui.state.player.PlayerUiState
+import dev.frost819.newbv.app.util.HardwareDecode
 import dev.frost819.newbv.app.util.PlaybackCandidate
 import dev.frost819.newbv.app.util.VideoCapabilityProvider
+import dev.frost819.newbv.app.util.VideoDecodeProfile
 import dev.frost819.newbv.biliapi.entity.DashAudio
 import dev.frost819.newbv.biliapi.entity.DashVideo
 import dev.frost819.newbv.biliapi.entity.PlayData
@@ -1748,6 +1750,60 @@ class PlayerViewModelTest {
             assertThat(viewModel.uiState.value.mediaProfileState.qualityId)
                 .isEqualTo(Resolution.R1080P.code)
             assertThat(viewModel.uiState.value.mediaProfileState.videoCodec).isEqualTo(VideoCodec.AVC)
+        }
+
+    /** 1080P 三种编码、4K 只有 HEVC / AV1；AV1 硬件只到 1080P 的设备。 */
+    private fun autoCodecSetup() {
+        every { Prefs.defaultQuality } returns Resolution.R1080P
+        every { Prefs.defaultVideoCodec } returns null
+        every { videoCapabilityProvider.isDecodable(any()) } returns true
+        every { videoCapabilityProvider.hardwareDecode(any()) } answers {
+            val profile = firstArg<VideoDecodeProfile>()
+            when {
+                profile.codec == VideoCodec.AV1 && profile.height > 1080 -> HardwareDecode.BeyondReported
+                else -> HardwareDecode.Supported
+            }
+        }
+        val uhd = Resolution.R4K.code
+        val fhd = Resolution.R1080P.code
+        coEvery { videoPlayRepository.getPlayData(any(), any(), any()) } returns
+            PlayData(
+                dashVideos =
+                    listOf(
+                        dashVideo(uhd, 12, "hev1.1.6.L153.90").copy(width = 3840, height = 2160),
+                        dashVideo(uhd, 13, "av01.0.12M.08").copy(width = 3840, height = 2160),
+                        dashVideo(fhd, 7, "avc1.640028"),
+                        dashVideo(fhd, 12, "hev1.1.6.L120.90"),
+                        dashVideo(fhd, 13, "av01.0.08M.08"),
+                    ),
+                dashAudios = emptyList(),
+            )
+    }
+
+    @Test
+    fun `automatic codec follows the quality`() =
+        runTest(testDispatcher) {
+            autoCodecSetup()
+            loadPlaybackConfigForTest(aid = 1L, cid = 2L)
+            assertThat(viewModel.uiState.value.mediaProfileState.videoCodec).isEqualTo(VideoCodec.AV1)
+
+            viewModel.updateMediaProfile(MediaProfileSettingAction.SetQuality(Resolution.R4K.code))
+
+            assertThat(viewModel.uiState.value.mediaProfileState.videoCodec).isEqualTo(VideoCodec.HEVC)
+        }
+
+    @Test
+    fun `codec picked in the player is kept when the quality changes`() =
+        runTest(testDispatcher) {
+            autoCodecSetup()
+            loadPlaybackConfigForTest(aid = 1L, cid = 2L)
+
+            viewModel.updateMediaProfile(MediaProfileSettingAction.SetVideoCodec(VideoCodec.AV1))
+            viewModel.updateMediaProfile(MediaProfileSettingAction.SetVideoCodec(VideoCodec.AVC))
+            viewModel.updateMediaProfile(MediaProfileSettingAction.SetVideoCodec(VideoCodec.AV1))
+            viewModel.updateMediaProfile(MediaProfileSettingAction.SetQuality(Resolution.R4K.code))
+
+            assertThat(viewModel.uiState.value.mediaProfileState.videoCodec).isEqualTo(VideoCodec.AV1)
         }
 
     // ── loadVideoDetail cid tests ────────────────────────────

@@ -41,6 +41,25 @@ val VideoCodec.displayName: String
             VideoCodec.DVH1 -> "DV H.1"
         }
 
+/** 默认视频编码的选项；[codec] 为 null 表示自动。 */
+enum class VideoCodecOption(
+    val codec: VideoCodec?,
+) {
+    Auto(null),
+    AVC(VideoCodec.AVC),
+    HEVC(VideoCodec.HEVC),
+    AV1(VideoCodec.AV1),
+    DVH1(VideoCodec.DVH1),
+    ;
+
+    val displayName: String
+        get() = codec?.displayName ?: str(R.string.video_codec_auto)
+
+    companion object {
+        fun of(codec: VideoCodec?): VideoCodecOption = entries.first { it.codec == codec }
+    }
+}
+
 /** 音频编码显示名称。 */
 val Audio.displayName: String
     get() =

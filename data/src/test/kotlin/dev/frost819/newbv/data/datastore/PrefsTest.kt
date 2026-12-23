@@ -83,7 +83,8 @@ class PrefsTest {
 
     @Test
     fun `default videoCodec is AV1`() {
-        assertThat(Prefs.defaultVideoCodec).isEqualTo(VideoCodec.AV1)
+        // 默认自动
+        assertThat(Prefs.defaultVideoCodec).isNull()
     }
 
     @Test
@@ -243,6 +244,18 @@ class PrefsTest {
             assertThat(Prefs.incognitoMode).isTrue()
             assertThat(Prefs.density).isEqualTo(2.5f)
             assertThat(Prefs.cacheThreshold).isEqualTo(1000)
+        }
+
+    @Test
+    fun `video codec can go back to automatic`() =
+        runBlocking {
+            Prefs.defaultVideoCodec = VideoCodec.AVC
+            awaitAsyncWrite()
+            assertThat(Prefs.defaultVideoCodec).isEqualTo(VideoCodec.AVC)
+
+            Prefs.defaultVideoCodec = null
+            awaitAsyncWrite()
+            assertThat(Prefs.defaultVideoCodec).isNull()
         }
 
     @Test
