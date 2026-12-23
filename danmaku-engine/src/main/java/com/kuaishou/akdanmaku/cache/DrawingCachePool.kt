@@ -64,8 +64,8 @@ class DrawingCachePool(
             false
         } else {
             synchronized(this) {
+                // 取出复用时才擦除（CacheManager），这里不必先擦一次
                 caches.add(cache)
-                cache.erase()
                 memorySize += cache.size
             }
             true

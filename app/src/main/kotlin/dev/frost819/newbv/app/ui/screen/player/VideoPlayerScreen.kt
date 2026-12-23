@@ -49,6 +49,8 @@ import dev.frost819.newbv.core.log.Loggers
 import dev.frost819.newbv.danmaku.component.DanmakuPlayerCompose
 import dev.frost819.newbv.danmaku.util.DanmakuMaskFinder
 import dev.frost819.newbv.danmaku.util.calculateMaskDelay
+import dev.frost819.newbv.danmaku.util.DanmakuMaskImage
+import dev.frost819.newbv.danmaku.util.DanmakuMaskRenderer
 import dev.frost819.newbv.danmaku.util.danmakuMask
 import dev.frost819.newbv.player.BvVideoPlayer
 import kotlinx.coroutines.delay
@@ -90,18 +92,21 @@ fun VideoPlayerScreen(
     val sharedState by playerViewModel.videoSharedState.collectAsStateWithLifecycle()
 
     val maskFinder = remember { DanmakuMaskFinder() }
-    var currentDanmakuMaskFrame by remember { mutableStateOf<DanmakuMaskFrame?>(null) }
+    // 不用 by：值只在绘制阶段读取，换帧时不会重组整个播放页
+    val currentMask = remember { mutableStateOf<DanmakuMaskImage?>(null) }
     var showInteractionDialog by remember { mutableStateOf(false) }
     var showCommentsDialog by remember { mutableStateOf(false) }
     var resumeAfterComments by remember { mutableStateOf(false) }
     var resumeAfterInteraction by remember { mutableStateOf(false) }
 
-    val videoShotCache by remember(uiState.videoShot) { mutableStateOf(VideoShotImageCache()) }
+    val videoShotCache = remember(uiState.videoShot) { VideoShotImageCache() }
+    DisposableEffect(videoShotCache) { onDispose { videoShotCache.close() } }
 
     // 打开评论面板：暂停播放与弹幕，并记录关闭后是否需要恢复
     fun openComments() {
         logger.info { "[CARD] openComments aid=${uiState.aid}" }
-        resumeAfterComments = uiState.playerState == PlayerState.Playing
+        // 缓冲中也算「正在播放」，关闭后要恢复
+        resumeAfterComments = playerViewModel.isPlayIntended
         playerViewModel.pausePlayback()
         danmakuViewModel.pause()
         showCommentsDialog = true
@@ -120,7 +125,7 @@ fun VideoPlayerScreen(
     // 打开互动面板：暂停播放与弹幕，并记录关闭后是否需要恢复
     fun openInteraction() {
         logger.info { "[CARD] openVideoInteraction aid=${uiState.aid}" }
-        resumeAfterInteraction = uiState.playerState == PlayerState.Playing
+        resumeAfterInteraction = playerViewModel.isPlayIntended
         playerViewModel.pausePlayback()
         danmakuViewModel.pause()
         showInteractionDialog = true
@@ -235,11 +240,14 @@ fun VideoPlayerScreen(
     // 弹幕蒙版更新循环
     LaunchedEffect(danmakuState.maskEnabled, danmakuMask) {
         if (!danmakuState.maskEnabled || danmakuMask == null) {
-            currentDanmakuMaskFrame = null
+            currentMask.value = null
             return@LaunchedEffect
         }
         maskFinder.reset()
         val mask = danmakuMask ?: return@LaunchedEffect
+        val renderer = DanmakuMaskRenderer()
+        var shownFrame: DanmakuMaskFrame? = null
+        currentMask.value = null
         var lastCheckTime = -1L
         while (isActive) {
             val currentTime = seekerState.value.currentTime
@@ -247,12 +255,14 @@ fun VideoPlayerScreen(
             val isTimeJumping = (currentTime - lastCheckTime).absoluteValue > 200
             if (isPlaying || isTimeJumping) {
                 val foundFrame = maskFinder.findFrame(mask, currentTime)
-                if (currentDanmakuMaskFrame != foundFrame) {
-                    currentDanmakuMaskFrame = foundFrame
+                val decodeStart = System.nanoTime()
+                if (shownFrame !== foundFrame) {
+                    currentMask.value = foundFrame?.let { renderer.render(it) }
+                    shownFrame = foundFrame
                 }
                 lastCheckTime = currentTime
-                val delayTime = calculateMaskDelay(foundFrame, currentTime, isPlaying)
-                delay(delayTime)
+                val decodeMs = (System.nanoTime() - decodeStart) / 1_000_000
+                delay((calculateMaskDelay(foundFrame, currentTime, isPlaying) - decodeMs).coerceAtLeast(1L))
             } else {
                 delay(500L)
             }
@@ -264,11 +274,8 @@ fun VideoPlayerScreen(
         val observer =
             LifecycleEventObserver { _, event ->
                 when (event) {
-                    Lifecycle.Event.ON_PAUSE -> {
-                        if (playerViewModel.uiState.value.playerState == PlayerState.Playing) {
-                            playerViewModel.togglePlayPause()
-                        }
-                    }
+                    // 缓冲、加载中同样要暂停，否则按主页键离开后会在后台自行播放
+                    Lifecycle.Event.ON_PAUSE -> playerViewModel.pausePlayback()
                     else -> {}
                 }
             }
@@ -295,10 +302,14 @@ fun VideoPlayerScreen(
         seekerState = seekerState,
         onPlay = {
             logger.info { "[PLAYBACK] play aid=${uiState.aid}, cid=${uiState.cid}" }
-            playerViewModel.togglePlayPause()
+            playerViewModel.play()
         },
         onPause = {
             logger.info { "[PLAYBACK] pause aid=${uiState.aid}, cid=${uiState.cid}" }
+            playerViewModel.pausePlayback()
+        },
+        onTogglePlayPause = {
+            logger.info { "[PLAYBACK] toggle aid=${uiState.aid}, cid=${uiState.cid}" }
             playerViewModel.togglePlayPause()
         },
         onExit = {
@@ -398,10 +409,7 @@ fun VideoPlayerScreen(
                         Modifier
                             .fillMaxSize()
                             .alpha(if (danmakuState.enabledTypes.isNotEmpty()) danmakuState.alpha else 0f)
-                            .danmakuMask(
-                                frame = currentDanmakuMaskFrame,
-                                aspectRatio = aspectRatio,
-                            ),
+                            .danmakuMask(aspectRatio) { currentMask.value },
                     danmakuPlayer = danmakuPlayer,
                 )
             }

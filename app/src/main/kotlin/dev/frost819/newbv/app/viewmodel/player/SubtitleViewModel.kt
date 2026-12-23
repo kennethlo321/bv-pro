@@ -15,6 +15,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -59,6 +61,10 @@ class SubtitleViewModel
             MutableStateFlow<List<dev.frost819.newbv.bilisubtitle.entity.SubtitleItem>>(emptyList())
         val subtitleData = _subtitleData.asStateFlow()
 
+        /** 切换视频或另选字幕时取消，避免较慢的旧请求把上一个视频的字幕放到新视频上。 */
+        private var listJob: Job? = null
+        private var selectJob: Job? = null
+
         /**
          * 加载字幕列表。
          *
@@ -69,10 +75,13 @@ class SubtitleViewModel
             aid: Long,
             cid: Long,
         ) {
-            viewModelScope.launch(Dispatchers.IO) {
+            listJob?.cancel()
+            listJob = viewModelScope.launch(Dispatchers.IO) {
                 runCatching {
                     val apiType = if (Prefs.apiType == DataApiType.App) ApiType.App else ApiType.Web
-                    videoPlayRepository.getSubtitle(aid = aid, cid = cid, preferApiType = apiType)
+                    videoPlayRepository
+                        .getSubtitle(aid = aid, cid = cid, preferApiType = apiType)
+                        .also { ensureActive() }
                 }.onSuccess { list ->
                     _subtitleList.update { list }
                     logger.info { "Update subtitle size: ${list.size}" }
@@ -88,6 +97,8 @@ class SubtitleViewModel
          * 调用后应接着 [loadSubtitleList] 加载新视频的字幕。
          */
         fun clearSubtitle() {
+            listJob?.cancel()
+            selectJob?.cancel()
             _subtitleList.update { emptyList() }
             _subtitleId.update { -1L }
             _subtitleData.update { emptyList() }
@@ -99,18 +110,20 @@ class SubtitleViewModel
          * @param id 字幕 ID，-1 表示关闭字幕
          */
         fun selectSubtitle(id: Long) {
+            selectJob?.cancel()
             if (id == -1L) {
                 _subtitleId.update { -1L }
                 _subtitleData.update { emptyList() }
                 return
             }
 
-            viewModelScope.launch(Dispatchers.IO) {
+            selectJob = viewModelScope.launch(Dispatchers.IO) {
                 runCatching {
                     val subtitle = _subtitleList.value.find { it.id == id } ?: return@runCatching
                     logger.info { "Subtitle url: ${subtitle.url}" }
                     val responseText = httpClient.get(subtitle.url).bodyAsText()
                     val data = SubtitleParser.fromBccString(responseText)
+                    ensureActive()
                     _subtitleId.update { id }
                     _subtitleData.update { data }
                 }.onFailure { e ->

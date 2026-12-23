@@ -144,8 +144,10 @@ fun SearchResultContent(
                     .lastOrNull()
                     ?.index ?: -1
             val current = viewModel.uiState.value
-            val count = current.results[current.activeType]?.count ?: 0
-            lastIndex to count
+            val active = current.results[current.activeType]
+            val count = active?.count ?: 0
+            // 第一页就失败时不自动重试（风控时越试越糟），切换标签会再试
+            (if (active?.error == true && count == 0) -1 else lastIndex) to count
         }.distinctUntilChanged()
             .filter { (index, count) -> index >= 0 && index >= count - 20 }
             .collect {
@@ -338,6 +340,8 @@ fun SearchResultContent(
                         isError = activeResult.error,
                         hasMore = activeResult.hasMore,
                         itemsIsEmpty = activeResult.items.isEmpty(),
+                        errorText = activeResult.errorMessage,
+                        emptyText = str(R.string.search_result_content_empty),
                     )
                 }
             }

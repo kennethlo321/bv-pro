@@ -98,6 +98,42 @@ class PgcViewModelTest {
         }
 
     @Test
+    fun `empty page with more behind it goes on to the next page`() =
+        runTest(testDispatcher) {
+            coEvery { pgcRepository.getFeed(any(), 0) } returns fakeFeedData(emptyList(), hasNext = true, cursor = 14)
+            coEvery { pgcRepository.getFeed(any(), 14) } returns
+                fakeFeedData(listOf(fakePgcItem(1)), hasNext = true, cursor = 28)
+            coEvery { pgcRepository.getCarousel(any()) } returns fakeCarouselData()
+            viewModel = PgcViewModel(pgcRepository)
+
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.items).hasSize(1)
+            assertThat(viewModel.uiState.value.loading).isFalse()
+            assertThat(viewModel.uiState.value.hasMore).isTrue()
+        }
+
+    @Test
+    fun `endless empty pages stop instead of asking forever`() =
+        runTest(testDispatcher) {
+            var calls = 0
+            coEvery { pgcRepository.getFeed(any(), any()) } answers {
+                calls++
+                fakeFeedData(emptyList(), hasNext = true, cursor = calls)
+            }
+            coEvery { pgcRepository.getCarousel(any()) } returns fakeCarouselData()
+            viewModel = PgcViewModel(pgcRepository)
+
+            advanceUntilIdle()
+            viewModel.loadMore()
+            advanceUntilIdle()
+
+            assertThat(calls).isEqualTo(5)
+            assertThat(viewModel.uiState.value.hasMore).isFalse()
+            assertThat(viewModel.uiState.value.loading).isFalse()
+        }
+
+    @Test
     fun `loadMore appends items and stops when hasNext is false`() =
         runTest(testDispatcher) {
             var callCount = 0

@@ -71,7 +71,8 @@ class FollowViewModel
                 }.onSuccess { users ->
                     _uiState.update {
                         it.copy(
-                            users = users,
+                            // 分页并行拉取可能重复；网格以 mid 为 key，重复会崩溃
+                            users = users.distinctBy { user -> user.mid },
                             loading = false,
                             error = false,
                         )

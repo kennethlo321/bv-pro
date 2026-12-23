@@ -3,9 +3,11 @@ package dev.frost819.newbv.app.ui.screen.settings.content
 import dev.frost819.newbv.core.l10n.str
 import android.app.ActivityManager
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.view.Display
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -88,13 +90,12 @@ fun InfoSetting(
     val screenInfo =
         remember {
             runCatching {
-                val display = context.display ?: return@runCatching Triple(0, 0, 0f)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    val mode = display.mode
-                    Triple(mode.physicalWidth, mode.physicalHeight, mode.refreshRate)
-                } else {
-                    Triple(0, 0, 0f)
-                }
+                // Context.display 要 Android 11 才有，旧系统也能用的是 DisplayManager
+                val mode =
+                    (context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager)
+                        .getDisplay(Display.DEFAULT_DISPLAY)
+                        .mode
+                Triple(mode.physicalWidth, mode.physicalHeight, mode.refreshRate)
             }.getOrDefault(Triple(0, 0, 0f))
         }
 

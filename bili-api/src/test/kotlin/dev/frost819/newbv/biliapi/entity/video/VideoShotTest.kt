@@ -3,6 +3,7 @@ package dev.frost819.newbv.biliapi.entity.video
 import com.google.common.truth.Truth.assertThat
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test
 /**
  * [VideoShot] 的单元测试。
  *
- * 通过 mock [BiliHttpApi] 验证 `fromVideoShot` 的图片下载、二进制解析逻辑，
+ * 通过 mock [BiliHttpApi] 验证 `fromVideoShot` 的时间表下载、二进制解析逻辑（大图不在此下载），
  * 以及各种失败场景的处理。
  */
 class VideoShotTest {
@@ -30,7 +31,6 @@ class VideoShotTest {
     @Test
     fun `fromVideoShot with valid data returns VideoShot`() =
         runTest {
-            val imageBytes = byteArrayOf(1, 2, 3)
             val timeBinary =
                 byteArrayOf(
                     0,
@@ -42,7 +42,7 @@ class VideoShotTest {
                     0,
                     30,
                 )
-            coEvery { BiliHttpApi.download(any()) } returns imageBytes andThen timeBinary
+            coEvery { BiliHttpApi.download(any()) } returns timeBinary
 
             val httpVideoShot =
                 dev.frost819.newbv.biliapi.http.entity.video.VideoShot(
@@ -69,7 +69,7 @@ class VideoShotTest {
         }
 
     @Test
-    fun `fromVideoShot with null image download returns null`() =
+    fun `fromVideoShot with failed download returns null`() =
         runTest {
             coEvery { BiliHttpApi.download(any()) } throws RuntimeException("download failed")
 
@@ -91,8 +91,6 @@ class VideoShotTest {
     @Test
     fun `fromVideoShot with null pvData returns null`() =
         runTest {
-            val imageBytes = byteArrayOf(1, 2, 3)
-            coEvery { BiliHttpApi.download(any()) } returns imageBytes
 
             val httpVideoShot =
                 dev.frost819.newbv.biliapi.http.entity.video.VideoShot(
@@ -112,8 +110,6 @@ class VideoShotTest {
     @Test
     fun `fromVideoShot with failed pvData download returns null`() =
         runTest {
-            val imageBytes = byteArrayOf(1, 2, 3)
-            coEvery { BiliHttpApi.download("http://img1.test") } returns imageBytes
             coEvery { BiliHttpApi.download("http://pv.test") } throws RuntimeException("pv download failed")
 
             val httpVideoShot =
@@ -134,7 +130,6 @@ class VideoShotTest {
     @Test
     fun `fromVideoShot drops first time entry`() =
         runTest {
-            val imageBytes = byteArrayOf(1, 2, 3)
             val timeBinary =
                 byteArrayOf(
                     0,
@@ -144,7 +139,7 @@ class VideoShotTest {
                     0,
                     20,
                 )
-            coEvery { BiliHttpApi.download(any()) } returns imageBytes andThen timeBinary
+            coEvery { BiliHttpApi.download(any()) } returns timeBinary
 
             val httpVideoShot =
                 dev.frost819.newbv.biliapi.http.entity.video.VideoShot(
@@ -167,9 +162,8 @@ class VideoShotTest {
     @Test
     fun `fromVideoShot with multiple images maps all`() =
         runTest {
-            val imageBytes = byteArrayOf(1, 2, 3)
             val timeBinary = byteArrayOf(0, 0, 0, 10)
-            coEvery { BiliHttpApi.download(any()) } returns imageBytes andThen timeBinary
+            coEvery { BiliHttpApi.download(any()) } returns timeBinary
 
             val httpVideoShot =
                 dev.frost819.newbv.biliapi.http.entity.video.VideoShot(
@@ -184,6 +178,10 @@ class VideoShotTest {
             val result = VideoShot.fromVideoShot(httpVideoShot)
 
             assertThat(result).isNotNull()
-            assertThat(result!!.images).hasSize(3)
+            assertThat(result!!.images)
+                .containsExactly("http://img1.test", "http://img2.test", "http://img3.test")
+                .inOrder()
+            // 大图留到拖动进度时才下载
+            coVerify(exactly = 1) { BiliHttpApi.download(any()) }
         }
 }

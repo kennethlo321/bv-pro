@@ -4,11 +4,14 @@ import dev.frost819.newbv.app.entity.player.VideoListItem
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.entity.video.RelatedVideo
 import dev.frost819.newbv.biliapi.entity.video.VideoDetail
+import dev.frost819.newbv.biliapi.entity.video.VideoPage
 import dev.frost819.newbv.biliapi.repositories.VideoDetailRepository
 import dev.frost819.newbv.core.log.Loggers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,6 +27,7 @@ import javax.inject.Singleton
  * @property favorited 是否已收藏。
  * @property lastPlayedCid 最近播放的 CID。
  * @property lastPlayedTime 最近播放位置（秒），-1 表示已看完。
+ * @property actionsKnown 点赞 / 投币 / 收藏是否来自服务端；仅写入过播放历史时为 false，此时三个标记只是占位。
  */
 data class VideoSharedState(
     val aid: Long,
@@ -32,6 +36,7 @@ data class VideoSharedState(
     val favorited: Boolean = false,
     val lastPlayedCid: Long = 0L,
     val lastPlayedTime: Int = 0,
+    val actionsKnown: Boolean = true,
 )
 
 /**
@@ -164,40 +169,68 @@ class VideoInfoRepository
          * @param items 新的视频列表
          */
         fun updateVideoList(items: List<VideoListItem>) {
+            pagesChecked.clear()
             _videoList.update { items }
         }
 
+        /** 已查过分 P 的视频（含只有一个分 P 的），换列表时清空，见 [updateUgcPages]。 */
+        private val pagesChecked: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
         /**
-         * 为列表中的每个视频加载 UGC 分 P 信息。
+         * 加载列表中 [aroundAid] 前后各 [PAGES_WINDOW] 个视频的 UGC 分 P 信息。
          *
-         * 仅对有多分 P 的视频生效。
+         * 仅对有多分 P 的视频生效。每次开始播放都会调用，而合集可能有几百集，
+         * 因此只查当前视频附近、且没查过的，不会每播一集就把整个合集请求一遍。
          *
          * @param preferApiType 接口类型
+         * @param aroundAid 正在播放的视频；不在列表中时从开头算起
          */
-        suspend fun updateUgcPages(preferApiType: ApiType) {
-            _videoList.update { oldList ->
-                oldList.map { item ->
-                    runCatching {
-                        val pages = videoDetailRepository.getUgcPages(aid = item.aid, preferApiType = preferApiType)
-                        if (pages.size > 1) item.copy(ugcPages = pages) else item
-                    }.getOrElse { item }
+        suspend fun updateUgcPages(
+            preferApiType: ApiType,
+            aroundAid: Long = 0L,
+        ) {
+            val list = _videoList.value
+            val center = list.indexOfFirst { it.aid == aroundAid }.coerceAtLeast(0)
+            val aids =
+                list
+                    .subList((center - PAGES_WINDOW).coerceAtLeast(0), (center + PAGES_WINDOW + 1).coerceAtMost(list.size))
+                    .map { it.aid }
+                    .distinct()
+                    .filter { it !in pagesChecked }
+            val found = mutableMapOf<Long, List<VideoPage>>()
+            aids.forEach { aid ->
+                try {
+                    val pages = videoDetailRepository.getUgcPages(aid = aid, preferApiType = preferApiType)
+                    pagesChecked += aid
+                    if (pages.size > 1) found[aid] = pages
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.warn { "Failed to load pages: aid=$aid, $e" }
                 }
             }
+            if (found.isEmpty()) return
+            _videoList.update { current -> current.map { item -> found[item.aid]?.let { item.copy(ugcPages = it) } ?: item } }
         }
 
         /**
          * 更新播放历史（仅历史字段，不影响交互状态）。
          *
+         * 共享状态若仍属于别的视频（新视频详情未返回或加载失败），则改为记录 [aid] 自己的历史，
+         * 不能只替换 cid，否则旧视频的详情页会拿到不属于它的分 P。
+         *
+         * @param aid 播放历史所属的视频 AV 号
          * @param progress 播放进度（秒），-1 表示已看完
          * @param lastPlayedCid 最近播放的 CID
          */
         fun updateHistory(
+            aid: Long,
             progress: Int,
             lastPlayedCid: Long,
         ) {
             _videoSharedState.update { old ->
-                old?.copy(lastPlayedCid = lastPlayedCid, lastPlayedTime = progress)
-                    ?: VideoSharedState(aid = 0, lastPlayedCid = lastPlayedCid, lastPlayedTime = progress)
+                val base = old?.takeIf { it.aid == aid } ?: VideoSharedState(aid = aid, actionsKnown = false)
+                base.copy(lastPlayedCid = lastPlayedCid, lastPlayedTime = progress)
             }
         }
 
@@ -235,5 +268,10 @@ class VideoInfoRepository
             _videoDetail.update { null }
             _relatedVideos.update { emptyList() }
             _videoSharedState.update { null }
+        }
+
+        private companion object {
+            /** 正在播放的视频前后各查这么多个的分 P。 */
+            const val PAGES_WINDOW = 10
         }
     }

@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +36,7 @@ import dev.frost819.newbv.core.theme.BVTheme
  *
  * @param modifier 修饰符
  * @param subtitleData 字幕数据列表
- * @param currentTime 当前播放位置（毫秒）
+ * @param currentTime 当前播放位置（毫秒）；用函数传入，位置每 0.1 秒变化一次，只有字幕内容改变时才重组
  * @param fontSize 字体大小
  * @param opacity 背景透明度（0-1）
  * @param padding 底部间距
@@ -47,16 +45,15 @@ import dev.frost819.newbv.core.theme.BVTheme
 fun BottomSubtitle(
     modifier: Modifier = Modifier,
     subtitleData: List<SubtitleItem>,
-    currentTime: Long,
+    currentTime: () -> Long,
     fontSize: TextUnit,
     opacity: Float,
     padding: Dp,
 ) {
-    var currentText by remember { mutableStateOf("") }
-
-    LaunchedEffect(subtitleData, currentTime) {
-        runCatching {
-            currentText = subtitleData.find { it.isShowing(currentTime) }?.content
+    val currentText by remember(subtitleData) {
+        derivedStateOf {
+            val time = currentTime()
+            subtitleData.find { it.isShowing(time) }?.content
                 ?: if (BuildConfig.DEBUG) "【DEBUG】無內容" else ""
         }
     }
@@ -108,7 +105,7 @@ private fun BottomSubtitlePreview() {
     BVTheme {
         BottomSubtitle(
             subtitleData = sampleSubtitle,
-            currentTime = 5000L,
+            currentTime = { 5000L },
             fontSize = 24.sp,
             opacity = 0.4f,
             padding = 12.dp,

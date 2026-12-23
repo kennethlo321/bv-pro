@@ -82,10 +82,16 @@ internal class RenderSystem(
 
     var cacheHit = Fraction(1, 1)
 
+    /** 最近一次 [update] 是否改变了画面；只在引擎线程读写。 */
+    var needsDraw = true
+        private set
+    private var lastWasEmpty = false
+
     override fun update(deltaTime: Float) {
         val config = danmakuContext.config
         if (isPaused && config.allGeneration == lastAllGeneration) {
             // 暂停，且没有任何配置变化时不进行 RenderObject 的更新
+            needsDraw = false
             return
         }
 
@@ -155,6 +161,9 @@ internal class RenderSystem(
                     config.visibilityGeneration,
                 )
         }
+        // 上一帧和这一帧都没有弹幕：画面没有变化，不必让整个窗口重画
+        needsDraw = newRenderObjects.isNotEmpty() || !lastWasEmpty
+        lastWasEmpty = newRenderObjects.isEmpty()
         endTrace()
     }
 

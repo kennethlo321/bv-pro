@@ -1,5 +1,13 @@
 package dev.frost819.newbv.app.ui.component.videocard
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.app.ui.component.rememberGlassFocusProgress
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -390,6 +398,27 @@ private fun CardCover(
     }
 }
 
+/** 上次算出的两行标题高度；所有卡片样式相同，只需计算一次（只在主线程读写）。 */
+private var cachedTwoLineHeight: Triple<TextStyle, Density, Dp>? = null
+
+/**
+ * 两行中文标题的高度。
+ *
+ * 不用 `minLines = 2`：它按拉丁字体的行高预留空间，中文字体行高较大，
+ * 只有一行标题的卡片会比旁边两行标题的矮一截。
+ */
+@Composable
+private fun twoLineHeight(style: TextStyle): Dp {
+    val density = LocalDensity.current
+    val fontResolver = LocalFontFamilyResolver.current
+    cachedTwoLineHeight?.let { if (it.first == style && it.second == density) return it.third }
+    val height =
+        TextMeasurer(fontResolver, density, LayoutDirection.Ltr, cacheSize = 0)
+            .measure("國\n國", style)
+            .size.height
+    return with(density) { height.toDp() }.also { cachedTwoLineHeight = Triple(style, density, it) }
+}
+
 /**
  * 卡片信息区域。
  *
@@ -421,10 +450,9 @@ private fun CardInfo(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             color = titleColor,
-            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = twoLineHeight(MaterialTheme.typography.titleMedium)),
         )
         Spacer(Modifier.height(4.dp))
         Row(

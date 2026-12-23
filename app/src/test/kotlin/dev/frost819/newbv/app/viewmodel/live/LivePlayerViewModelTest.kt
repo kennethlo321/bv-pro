@@ -76,6 +76,73 @@ class LivePlayerViewModelTest {
         Dispatchers.resetMain()
     }
 
+    // ── 切到后台 / 回到前台 ──────────────────────────────────
+
+    @Test
+    fun `leaving while playing stops the stream and returning reloads it`() =
+        runTest(testDispatcher) {
+            updateUiState { it.copy(roomId = 7, realRoomId = 123, playerState = LivePlayerState.Playing) }
+
+            viewModel.onEnterBackground()
+            verify { mockPlayer.stop() }
+            assertThat(viewModel.uiState.value.playerState).isEqualTo(LivePlayerState.Paused)
+
+            viewModel.onEnterForeground()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { liveRepository.getRoomInit(7) }
+        }
+
+    @Test
+    fun `leaving while buffering stops the stream too`() =
+        runTest(testDispatcher) {
+            updateUiState { it.copy(roomId = 7, playerState = LivePlayerState.Paused, isBuffering = true) }
+
+            viewModel.onEnterBackground()
+
+            verify { mockPlayer.stop() }
+            assertThat(viewModel.uiState.value.isBuffering).isFalse()
+        }
+
+    @Test
+    fun `returning after the user paused stays paused until play is pressed`() =
+        runTest(testDispatcher) {
+            updateUiState { it.copy(roomId = 7, playerState = LivePlayerState.Paused) }
+
+            viewModel.onEnterBackground()
+            viewModel.onEnterForeground()
+            advanceUntilIdle()
+            coVerify(exactly = 0) { liveRepository.getRoomInit(any()) }
+
+            viewModel.togglePlayPause()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { liveRepository.getRoomInit(7) }
+            verify(exactly = 0) { mockPlayer.start() }
+        }
+
+    @Test
+    fun `an error stays visible after leaving and returning`() =
+        runTest(testDispatcher) {
+            updateUiState { it.copy(roomId = 7, playerState = LivePlayerState.Error("x")) }
+
+            viewModel.onEnterBackground()
+            viewModel.onEnterForeground()
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.playerState).isEqualTo(LivePlayerState.Error("x"))
+            coVerify(exactly = 0) { liveRepository.getRoomInit(any()) }
+        }
+
+    @Test
+    fun `opening the screen does not reload by itself`() =
+        runTest(testDispatcher) {
+            updateUiState { it.copy(roomId = 7, playerState = LivePlayerState.Loading) }
+
+            viewModel.onEnterForeground()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { liveRepository.getRoomInit(any()) }
+        }
+
     @Test
     fun `changeLine reloads play info and plays target line`() =
         runTest(testDispatcher) {
@@ -304,6 +371,47 @@ class LivePlayerViewModelTest {
             verify { mockPlayer.playUrl("url-2") }
         }
 
+    /** 线路一起播就断：每条线路试一次、重新取一次地址，然后报错，不会无止境重连。 */
+    @Test
+    fun `stream that keeps dropping right after start ends in an error`() =
+        runTest(testDispatcher) {
+            var now = 1_000L
+            viewModel.clock = { now }
+            val lines = listOf(LivePlayLine(1, "url-1"), LivePlayLine(2, "url-2"))
+            coEvery { liveRepository.getLivePlayInfo(any(), any()) } returns
+                LivePlayInfo(currentQn = 10000, qualities = emptyList(), currentKey = 10000, lines = lines)
+            updateUiState { it.copy(realRoomId = 123, currentQuality = 10000, currentLine = 1, availableLines = lines) }
+
+            var drops = 0
+            while (viewModel.uiState.value.playerState !is LivePlayerState.Error && drops < 50) {
+                getVideoPlayerListener().onReady()
+                now += 2_000
+                getVideoPlayerListener().onError(java.io.IOException("reset"))
+                advanceUntilIdle()
+                drops++
+            }
+            assertThat(drops).isLessThan(10)
+        }
+
+    @Test
+    fun `stream that dropped after playing for a while recovers every time`() =
+        runTest(testDispatcher) {
+            var now = 1_000L
+            viewModel.clock = { now }
+            val lines = listOf(LivePlayLine(1, "url-1"), LivePlayLine(2, "url-2"))
+            coEvery { liveRepository.getLivePlayInfo(any(), any()) } returns
+                LivePlayInfo(currentQn = 10000, qualities = emptyList(), currentKey = 10000, lines = lines)
+            updateUiState { it.copy(realRoomId = 123, currentQuality = 10000, currentLine = 1, availableLines = lines) }
+
+            repeat(20) {
+                getVideoPlayerListener().onReady()
+                now += 60_000
+                getVideoPlayerListener().onError(java.io.IOException("reset"))
+                advanceUntilIdle()
+                assertThat(viewModel.uiState.value.playerState).isEqualTo(LivePlayerState.Loading)
+            }
+        }
+
     @Test
     fun `onPause after error keeps error state`() =
         runTest(testDispatcher) {
@@ -423,6 +531,26 @@ class LivePlayerViewModelTest {
             verify { danmakuFilterRepository.shouldDropLive(content = "廣告", mid = 1L) }
             // 命中规则后直接返回，不读取播放位置、也不送入引擎
             verify(exactly = 0) { player.getCurrentTimeMs() }
+        }
+
+    @Test
+    fun `danmaku received while paused is not queued`() =
+        runTest(testDispatcher) {
+            val player = mockk<DanmakuPlayer>(relaxed = true)
+            setDanmakuPlayer(player)
+            // 引擎的返回类型无法在单测里模拟，用「有没有走到屏蔽判断」代表是否处理
+            every { danmakuFilterRepository.shouldDropLive(any(), any()) } returns true
+            val event = DanmakuEvent(content = "hi", mid = 1L, username = "u")
+
+            getVideoPlayerListener().onPause()
+            viewModel.handleLiveEvent(event)
+            advanceUntilIdle()
+            verify(exactly = 0) { danmakuFilterRepository.shouldDropLive(any(), any()) }
+
+            getVideoPlayerListener().onPlay()
+            viewModel.handleLiveEvent(event)
+            advanceUntilIdle()
+            verify(exactly = 1) { danmakuFilterRepository.shouldDropLive(any(), any()) }
         }
 
     @Test

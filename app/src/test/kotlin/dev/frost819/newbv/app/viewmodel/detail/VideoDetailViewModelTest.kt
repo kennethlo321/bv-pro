@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dev.frost819.newbv.app.data.VideoInfoRepository
+import dev.frost819.newbv.app.data.VideoSharedState
 import dev.frost819.newbv.biliapi.entity.FavoriteFolderMetadata
 import dev.frost819.newbv.biliapi.entity.user.Author
 import dev.frost819.newbv.biliapi.entity.video.Dimension
@@ -157,6 +158,46 @@ class VideoDetailViewModelTest {
             assertThat(state.error).isTrue()
             assertThat(state.loading).isFalse()
             assertThat(state.errorTip).contains("network error")
+        }
+
+    @Test
+    fun `history and actions of another video are ignored`() =
+        runTest(testDispatcher) {
+            // 详情 A 仍在返回栈中，用户从相关视频打开并播放了 B，再返回 A
+            val shared = MutableStateFlow<VideoSharedState?>(null)
+            every { videoInfoRepository.videoSharedState } returns shared
+            coEvery { videoDetailRepository.getVideoDetail(any(), any(), any()) } returns fakeVideoDetail(aid = 1L)
+            viewModel = createViewModel(aid = 1L)
+            advanceUntilIdle()
+
+            shared.value = VideoSharedState(aid = 1L, lastPlayedCid = 100L, lastPlayedTime = 60)
+            advanceUntilIdle()
+            shared.value = VideoSharedState(aid = 2L, liked = true, lastPlayedCid = 222L, lastPlayedTime = 90)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertThat(state.historyLastPlayedCid).isEqualTo(100L)
+            assertThat(state.historyLastPlayedTime).isEqualTo(60)
+            assertThat(state.isLiked).isFalse()
+        }
+
+    @Test
+    fun `history written without action flags keeps the like from the server`() =
+        runTest(testDispatcher) {
+            val shared = MutableStateFlow<VideoSharedState?>(null)
+            every { videoInfoRepository.videoSharedState } returns shared
+            coEvery { videoDetailRepository.getVideoDetail(any(), any(), any()) } returns
+                fakeVideoDetail(aid = 1L).copy(userActions = UserActions(like = true, coin = false, favorite = true))
+            viewModel = createViewModel(aid = 1L)
+            advanceUntilIdle()
+
+            shared.value = VideoSharedState(aid = 1L, lastPlayedCid = 100L, lastPlayedTime = 60, actionsKnown = false)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertThat(state.isLiked).isTrue()
+            assertThat(state.isFavorite).isTrue()
+            assertThat(state.historyLastPlayedTime).isEqualTo(60)
         }
 
     @Test

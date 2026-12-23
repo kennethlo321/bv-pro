@@ -88,6 +88,24 @@ class UserSwitchViewModelTest {
         }
 
     @Test
+    fun `deleteUser keeps the current login when deleting another account`() =
+        runTest(testDispatcher) {
+            coEvery { accountRepository.getAllUsers() } returnsMany
+                listOf(
+                    listOf(user1, user2),
+                    listOf(user1),
+                )
+            coEvery { accountRepository.currentUid() } returns 100L
+            viewModel = UserSwitchViewModel(accountRepository)
+
+            viewModel.deleteUser(user2)
+
+            coVerify { accountRepository.deleteUser(user2) }
+            coVerify(exactly = 0) { accountRepository.setCurrentUser(any()) }
+            coVerify(exactly = 0) { accountRepository.logout() }
+        }
+
+    @Test
     fun `deleteUser logs out when no remaining users`() =
         runTest(testDispatcher) {
             coEvery { accountRepository.getAllUsers() } returnsMany

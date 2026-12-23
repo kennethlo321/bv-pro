@@ -564,18 +564,22 @@ class PersonalViewModelTest {
         runTest(testDispatcher) {
             val folders = listOf(fakeFolder(1))
             coEvery { favoriteRepo.getAllFavoriteFolderMetadataList(any(), any(), any(), any()) } returns folders
-            coEvery { favoriteRepo.getFavoriteFolderData(any(), any(), any(), any()) } returns
-                fakeFavoriteFolderData(listOf(fakeFavoriteItem(10)), hasMore = true)
+            coEvery { favoriteRepo.getFavoriteFolderData(any(), any(), any(), any()) } returnsMany
+                listOf(
+                    fakeFavoriteFolderData(listOf(fakeFavoriteItem(10), fakeFavoriteItem(11)), hasMore = true),
+                    // 翻页期间收藏夹有变动：11 再次出现。网格以 id 为 key，重复会崩溃
+                    fakeFavoriteFolderData(listOf(fakeFavoriteItem(11), fakeFavoriteItem(12)), hasMore = true),
+                )
 
             val vm = createViewModel()
             advanceUntilIdle()
 
-            assertThat(vm.uiState.value.favoriteItems).hasSize(1)
+            assertThat(vm.uiState.value.favoriteItems).hasSize(2)
 
             vm.loadFavoriteItems(1)
             advanceUntilIdle()
 
-            assertThat(vm.uiState.value.favoriteItems).hasSize(2)
+            assertThat(vm.uiState.value.favoriteItems.map { it.id }).containsExactly(10L, 11L, 12L).inOrder()
         }
 
     @Test
@@ -641,6 +645,68 @@ class PersonalViewModelTest {
                 vm.uiState.value.favoriteItems[0]
                     .id,
             ).isEqualTo(20)
+        }
+
+    /** 换收藏夹时上一个仍在加载：要显示新选的，旧的结果不能混进来。 */
+    @Test
+    fun `choosing another folder while one is loading shows only the new one`() =
+        runTest(testDispatcher) {
+            coEvery { favoriteRepo.getAllFavoriteFolderMetadataList(any(), any(), any(), any()) } returns
+                listOf(fakeFolder(1), fakeFolder(2))
+            coEvery { favoriteRepo.getFavoriteFolderData(1, any(), any(), any()) } coAnswers {
+                kotlinx.coroutines.delay(2_000)
+                fakeFavoriteFolderData(listOf(fakeFavoriteItem(10)), hasMore = false)
+            }
+            coEvery { favoriteRepo.getFavoriteFolderData(2, any(), any(), any()) } returns
+                fakeFavoriteFolderData(listOf(fakeFavoriteItem(20)), hasMore = false)
+
+            val vm = createViewModel()
+            testScheduler.advanceTimeBy(500)
+            vm.loadFavoriteItems(2, forceRefresh = true)
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.currentFolderId).isEqualTo(2)
+            assertThat(vm.uiState.value.favoriteItems.map { it.id }).containsExactly(20L)
+            assertThat(vm.uiState.value.favoriteLoading).isFalse()
+        }
+
+    /** 刷新时仍在加载：不能留下空白页。 */
+    @Test
+    fun `refresh while loading still ends with the list`() =
+        runTest(testDispatcher) {
+            coEvery { favoriteRepo.getAllFavoriteFolderMetadataList(any(), any(), any(), any()) } coAnswers {
+                kotlinx.coroutines.delay(1_000)
+                listOf(fakeFolder(1))
+            }
+            coEvery { favoriteRepo.getFavoriteFolderData(any(), any(), any(), any()) } returns
+                fakeFavoriteFolderData(listOf(fakeFavoriteItem(10)), hasMore = false)
+
+            val vm = createViewModel()
+            testScheduler.advanceTimeBy(500)
+            vm.refreshFavorite()
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.favoriteFolders).hasSize(1)
+            assertThat(vm.uiState.value.favoriteItems.map { it.id }).containsExactly(10L)
+            assertThat(vm.uiState.value.favoriteLoading).isFalse()
+        }
+
+    @Test
+    fun `changing the filter while loading shows only the new filter`() =
+        runTest(testDispatcher) {
+            coEvery { seasonRepo.getFollowingSeasons(any(), any(), any(), any(), any()) } coAnswers {
+                kotlinx.coroutines.delay(1_000)
+                val cinema = firstArg<FollowingSeasonType>() == FollowingSeasonType.Cinema
+                fakeFollowingSeasonData(listOf(fakeFollowingSeason(if (cinema) 20 else 10)), total = 1)
+            }
+
+            val vm = createViewModel()
+            testScheduler.advanceTimeBy(500)
+            vm.setFollowingFilter(FollowingSeasonType.Cinema, FollowingSeasonStatus.All)
+            advanceUntilIdle()
+
+            assertThat(vm.uiState.value.followingSeasons.map { it.seasonId }).containsExactly(20)
+            assertThat(vm.uiState.value.followingLoading).isFalse()
         }
 
     @Test

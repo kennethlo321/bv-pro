@@ -228,33 +228,30 @@ class SearchResultViewModelTest {
     }
 
     @Test
-    fun `search loads all 5 types in parallel`() =
+    fun `search loads only the current tab and the others when opened`() =
         runTest(testDispatcher) {
             viewModel.search("測試")
             advanceUntilIdle()
 
-            val state = viewModel.uiState.value
-            assertThat(state.keyword).isEqualTo("測試")
+            assertThat(viewModel.uiState.value.keyword).isEqualTo("測試")
+            val video = viewModel.uiState.value.results.getValue(SearchType.Video)
+            assertThat(video.items).hasSize(20)
+            assertThat(video.isLoading).isFalse()
+            assertThat(video.error).isFalse()
+            // 一次发 5 个请求容易触发风控，其余标签此时不应请求
+            coVerify(exactly = 1) { searchRepo.searchType(any(), any(), any(), any(), any(), any(), any()) }
 
-            val videoResult = state.results[SearchType.Video]!!
-            assertThat(videoResult.items).hasSize(20)
-            assertThat(videoResult.isLoading).isFalse()
-            assertThat(videoResult.error).isFalse()
-
-            val bangumiResult = state.results[SearchType.MediaBangumi]!!
-            assertThat(bangumiResult.items).hasSize(1)
-
-            val ftResult = state.results[SearchType.MediaFt]!!
-            assertThat(ftResult.items).hasSize(1)
-
-            val userResult = state.results[SearchType.BiliUser]!!
-            assertThat(userResult.items).hasSize(1)
-
-            val liveResult = state.results[SearchType.LiveRoom]!!
-            assertThat(liveResult.items).hasSize(1)
-            assertThat(liveResult.items.single()).isInstanceOf(
-                dev.frost819.newbv.app.ui.state.search.SearchResultItem.LiveRoomItem::class.java,
-            )
+            SearchType.entries.drop(1).forEach { type ->
+                viewModel.switchType(type)
+                advanceUntilIdle()
+                assertThat(viewModel.uiState.value.results.getValue(type).items).hasSize(1)
+            }
+            // 切回已有结果的标签不重复请求
+            viewModel.switchType(SearchType.Video)
+            advanceUntilIdle()
+            coVerify(exactly = SearchType.entries.size) {
+                searchRepo.searchType(any(), any(), any(), any(), any(), any(), any())
+            }
         }
 
     @Test
@@ -493,6 +490,26 @@ class SearchResultViewModelTest {
             }
         }
 
+    /** 换筛选时旧搜索仍在进行：旧条件的结果不能混进新列表。 */
+    @Test
+    fun `changing the filter while loading drops the old results`() =
+        runTest(testDispatcher) {
+            coEvery { searchRepo.searchType(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                val clicks = args.contains(SearchFilterOrderType.MostClicks)
+                kotlinx.coroutines.delay(if (clicks) 100 else 3_000)
+                fakeVideoSearchResult(listOf(fakeVideoResult(if (clicks) 2 else 1)), hasMore = false)
+            }
+
+            viewModel.search("test")
+            testScheduler.advanceTimeBy(500)
+            viewModel.updateFilter(SearchFilterOrderType.MostClicks, SearchFilterDuration.All)
+            advanceUntilIdle()
+
+            val result = viewModel.uiState.value.results.getValue(SearchType.Video)
+            assertThat(result.items.map { (it as dev.frost819.newbv.app.ui.state.search.SearchResultItem.VideoItem).video.aid }).containsExactly(2L)
+            assertThat(result.isLoading).isFalse()
+        }
+
     @Test
     fun `toggleFilter shows and hides filter`() =
         runTest(testDispatcher) {
@@ -535,6 +552,7 @@ class SearchResultViewModelTest {
     fun `user items are correctly mapped to UserItem`() =
         runTest(testDispatcher) {
             viewModel.search("測試")
+            viewModel.switchType(SearchType.BiliUser)
             advanceUntilIdle()
 
             val items =
@@ -549,6 +567,7 @@ class SearchResultViewModelTest {
     fun `pgc items are correctly mapped to PgcItem`() =
         runTest(testDispatcher) {
             viewModel.search("測試")
+            viewModel.switchType(SearchType.MediaBangumi)
             advanceUntilIdle()
 
             val items =
@@ -560,44 +579,26 @@ class SearchResultViewModelTest {
         }
 
     @Test
-    fun `switchType triggers loadMore when results empty and not loading`() =
+    fun `risk control shows the reason and opening the tab again retries`() =
         runTest(testDispatcher) {
+            coEvery {
+                searchRepo.searchType(any(), SearchType.Video, any(), any(), any(), any(), any())
+            } throws dev.frost819.newbv.biliapi.http.entity.RiskControlException("voucher") andThen
+                fakeVideoSearchResult(fakeVideoList(3))
+
             viewModel.search("測試")
             advanceUntilIdle()
+            val failed = viewModel.uiState.value.results.getValue(SearchType.Video)
+            assertThat(failed.error).isTrue()
+            assertThat(failed.errorMessage).isNotNull()
 
-            val beforeCount =
-                io.mockk.coVerify {
-                    searchRepo.searchType(
-                        keyword = any(),
-                        type = SearchType.MediaFt,
-                        tid = any(),
-                        order = any(),
-                        duration = any(),
-                        page = any(),
-                        preferApiType = any(),
-                    )
-                }
-
-            coEvery {
-                searchRepo.searchType(
-                    keyword = any(),
-                    type = SearchType.MediaFt,
-                    tid = any(),
-                    order = any(),
-                    duration = any(),
-                    page = any(),
-                    preferApiType = any(),
-                )
-            } returns
-                SearchTypeResult(
-                    pgcs = listOf(fakePgcResult(999)),
-                    page = SearchTypePage(nextPageForWeb = 3),
-                    hasMore = false,
-                )
-
-            viewModel.uiState.value.results[SearchType.MediaFt]!!.let { result ->
-                assertThat(result.items).isNotEmpty()
-            }
+            viewModel.switchType(SearchType.BiliUser)
+            viewModel.switchType(SearchType.Video)
+            advanceUntilIdle()
+            val loaded = viewModel.uiState.value.results.getValue(SearchType.Video)
+            assertThat(loaded.items).hasSize(3)
+            assertThat(loaded.error).isFalse()
+            assertThat(loaded.errorMessage).isNull()
         }
 
     @Test
@@ -662,7 +663,8 @@ class SearchResultViewModelTest {
             viewModel.search("測試")
             advanceUntilIdle()
 
-            val initialCallCount = 4
+            // 首次搜索一次，改筛选后再搜一次
+            val initialCallCount = 2
             viewModel.updateFilter(SearchFilterOrderType.MostClicks, SearchFilterDuration.All)
             advanceUntilIdle()
 

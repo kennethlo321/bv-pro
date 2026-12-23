@@ -84,6 +84,21 @@ class LivePlayerViewModel
         private val attemptedLineOrders = mutableSetOf<Int>()
         private var streamReloaded = false
 
+        /** 最近一次起播的时间；0 表示还没起播，见 [recoverFromNetworkError]。 */
+        private var readyAtMs = 0L
+
+        /** 供单测控制时间。 */
+        internal var clock: () -> Long = { System.nanoTime() / 1_000_000 }
+
+        /** app 是否已切到后台（主页键、屏保等），见 [onEnterBackground]。 */
+        private var inBackground = false
+
+        /** 回到前台时是否需要自动恢复直播：离开前正在播放或加载才恢复。 */
+        private var resumeOnForeground = false
+
+        /** 后台期间拉流已停止；用户离开前是暂停状态，回来后按播放时需要重新拉流。 */
+        private var reloadOnPlay = false
+
         private val _debugInfo = MutableStateFlow("")
 
         /** 调试信息，仅在 [Prefs.showPlayerDebugInfo] 开启时更新。 */
@@ -110,9 +125,7 @@ class LivePlayerViewModel
                 }
 
                 override fun onReady() {
-                    // 起播成功：重置线路回退与刷新计数，之后再出错可再次自救
-                    attemptedLineOrders.clear()
-                    streamReloaded = false
+                    if (readyAtMs == 0L) readyAtMs = clock()
                     _uiState.update {
                         it.copy(playerState = LivePlayerState.Playing, isBuffering = false)
                     }
@@ -189,6 +202,7 @@ class LivePlayerViewModel
             danmakuPlayer: DanmakuPlayer? = null,
         ) {
             this.danmakuPlayer = danmakuPlayer
+            danmakuPlayer?.dropsPassed = true
             // 账号云端屏蔽规则通常已在 App 启动时预热；这里兜底补拉，失败不阻塞直播
             danmakuFilterRepository.prefetch()
             loadLiveInternal(roomId)
@@ -207,9 +221,47 @@ class LivePlayerViewModel
             loadLiveInternal(roomId)
         }
 
+        /**
+         * app 切到后台：停止拉流、解码与弹幕连接。
+         *
+         * 直播没有「暂停后续播」的意义，仅暂停仍会占用解码器并持续收弹幕，因此直接停流，
+         * 回到前台再由 [onEnterForeground] 重新拉取最新画面。
+         */
+        fun onEnterBackground() {
+            if (inBackground) return
+            val player = videoPlayer ?: return
+            inBackground = true
+            val state = _uiState.value
+            resumeOnForeground =
+                state.playerState == LivePlayerState.Playing ||
+                state.playerState == LivePlayerState.Loading ||
+                state.isBuffering
+            reloadOnPlay = !resumeOnForeground
+            reloadJob?.cancel()
+            wsJob?.cancel()
+            stopDebugInfoUpdater()
+            player.stop()
+            _uiState.update {
+                it.copy(
+                    // 保留错误提示，其余一律视为暂停
+                    playerState = it.playerState as? LivePlayerState.Error ?: LivePlayerState.Paused,
+                    isBuffering = false,
+                )
+            }
+        }
+
+        /** app 回到前台：离开前在播放则重新拉流，离开前已暂停则保持暂停。 */
+        fun onEnterForeground() {
+            if (!inBackground) return
+            inBackground = false
+            if (resumeOnForeground) refresh()
+        }
+
         private fun loadLiveInternal(roomId: Long) {
+            reloadOnPlay = false
             attemptedLineOrders.clear()
             streamReloaded = false
+            readyAtMs = 0L
             reloadJob?.cancel()
             reloadJob =
                 viewModelScope.launch {
@@ -281,6 +333,8 @@ class LivePlayerViewModel
             wsJob?.cancel()
             wsJob =
                 viewModelScope.launch(Dispatchers.IO) {
+                    // 与连接同属一个任务：刷新或离开时一并取消，不会把上一次的历史弹幕补进来
+                    launch(Dispatchers.Main) { sendHistory(realRoomId) }
                     try {
                         LiveDataWebSocket.connectLiveEvent(realRoomId).collect { event ->
                             handleLiveEvent(event)
@@ -291,16 +345,17 @@ class LivePlayerViewModel
                         logger.error(e) { "WebSocket error" }
                     }
                 }
+        }
 
-            viewModelScope.launch {
-                runCatching {
-                    dev.frost819.newbv.biliapi.http.BiliLiveHttpApi
-                        .getLiveDanmuHistory(realRoomId)
-                        .data
-                }.onSuccess { history ->
-                    history?.room?.forEach { item ->
-                        sendDanmaku(item.text, item.uid)
-                    }
+        /** 进房时先补上最近的几条弹幕。 */
+        private suspend fun sendHistory(realRoomId: Int) {
+            runCatching {
+                dev.frost819.newbv.biliapi.http.BiliLiveHttpApi
+                    .getLiveDanmuHistory(realRoomId)
+                    .data
+            }.onSuccess { history ->
+                history?.room?.forEach { item ->
+                    sendDanmaku(item.text, item.uid)
                 }
             }
         }
@@ -376,6 +431,8 @@ class LivePlayerViewModel
             mode: Int = 1,
             textColor: Int = 0xFFFFFF,
         ) {
+            // 暂停时弹幕时间停住，收下来会全部堆在同一刻，继续播放时一次涌出
+            if (_uiState.value.playerState == LivePlayerState.Paused) return
             if (danmakuFilterRepository.shouldDropLive(content = content, mid = mid)) return
             val data =
                 buildLiveDanmakuData(
@@ -425,6 +482,10 @@ class LivePlayerViewModel
          */
         fun togglePlayPause() {
             val player = videoPlayer ?: return
+            if (reloadOnPlay) {
+                refresh()
+                return
+            }
             if (player.isPlaying) {
                 player.pause()
             } else {
@@ -442,6 +503,7 @@ class LivePlayerViewModel
         fun changeQuality(key: Int) {
             attemptedLineOrders.clear()
             streamReloaded = false
+            readyAtMs = 0L
             _uiState.update { it.copy(currentQuality = key, currentLine = 0) }
             reloadAndPlay(key)
         }
@@ -457,6 +519,7 @@ class LivePlayerViewModel
         fun changeLine(order: Int) {
             attemptedLineOrders.clear()
             streamReloaded = false
+            readyAtMs = 0L
             _uiState.update { it.copy(currentLine = order) }
             reloadAndPlay(_uiState.value.currentQuality)
         }
@@ -468,6 +531,12 @@ class LivePlayerViewModel
         private fun recoverFromNetworkError(): Boolean {
             val state = _uiState.value
             val player = videoPlayer ?: return false
+            // 稳定播放过一阵才算恢复，重新给足自救机会；刚起播又断的不算，否则会无止境地重连
+            if (readyAtMs > 0 && clock() - readyAtMs >= STABLE_PLAYBACK_MS) {
+                attemptedLineOrders.clear()
+                streamReloaded = false
+            }
+            readyAtMs = 0L
             if (state.currentLine > 0) attemptedLineOrders.add(state.currentLine)
             val nextLine = state.availableLines.firstOrNull { it.order !in attemptedLineOrders }
             if (nextLine != null) {
@@ -504,6 +573,12 @@ class LivePlayerViewModel
             val realRoomId = _uiState.value.realRoomId
             if (realRoomId == 0) return
 
+            if (reloadOnPlay) {
+                // 后台期间弹幕连接已断开；从暂停状态换画质 / 线路等同重新开始播放，需一并重连
+                reloadOnPlay = false
+                connectDanmaku(realRoomId)
+                startDebugInfoUpdater()
+            }
             reloadJob?.cancel()
             reloadJob =
                 viewModelScope.launch {
@@ -603,6 +678,9 @@ class LivePlayerViewModel
          * 弹幕播放器由 [DanmakuViewModel] 管理释放，此处不释放。
          */
         fun detachPlayer() {
+            // 离开页面后再进入会重新加载，后台标记不能带到下一次
+            inBackground = false
+            reloadOnPlay = false
             reloadJob?.cancel()
             reloadJob = null
             wsJob?.cancel()
@@ -615,6 +693,11 @@ class LivePlayerViewModel
         override fun onCleared() {
             super.onCleared()
             detachPlayer()
+        }
+
+        private companion object {
+            /** 连续播放这么久才视为线路稳定。 */
+            const val STABLE_PLAYBACK_MS = 30_000L
         }
     }
 

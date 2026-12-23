@@ -37,11 +37,13 @@ class DanmakuTimer {
     /**
      * 时间倍速
      */
+    @Volatile
     var factor = 1.0f
 
     /**
      * 是否已暂停
      */
+    @Volatile
     var paused = true
 
     /**
@@ -55,8 +57,11 @@ class DanmakuTimer {
     val currentTimeMs: Long
         get() = currentNanoTime / 1_000_000
 
+    // 主线程（绘制）与引擎线程（无需绘制时自行推进）都会写，读取方可能在任一线程
+    @Volatile
     private var currentNanoTime = 0L
 
+    @Synchronized
     fun start(
         startTimeMs: Long = currentTimeMs,
         factor: Float = this.factor,
@@ -67,6 +72,7 @@ class DanmakuTimer {
         lastFrameTime = getSystemTime()
     }
 
+    @Synchronized
     fun step(deltaTimeSeconds: Float? = null) {
         val time = getSystemTime()
         var deltaNano =

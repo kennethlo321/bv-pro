@@ -19,7 +19,7 @@ data class BiliResponse<T>(
             0 -> {}
             -101 -> throw AuthFailureException(message)
             -352 -> throw RiskControlException(message)
-            else -> throw IllegalStateException(message)
+            else -> throw BiliApiException(code, message)
         }
         check(data != null || result != null) { "response data and result are both null" }
         data?.let { return it }
@@ -34,6 +34,16 @@ data class BiliResponseWithoutData(
     val message: String,
     val ttl: Int,
 )
+
+/**
+ * 服务器明确拒绝了请求（地区限制、大会员专享、内容已下架等），重试不会有不同结果。
+ *
+ * @property code 服务器返回码
+ */
+class BiliApiException(
+    val code: Int,
+    message: String?,
+) : IllegalStateException(message)
 
 @Suppress("unused")
 class AuthFailureException : RuntimeException {

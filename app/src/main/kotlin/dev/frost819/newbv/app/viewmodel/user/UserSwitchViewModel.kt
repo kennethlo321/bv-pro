@@ -83,12 +83,13 @@ class UserSwitchViewModel
          */
         fun deleteUser(user: UserEntity) {
             viewModelScope.launch {
+                val isCurrentUser = user.uid == accountRepository.currentUid()
                 accountRepository.deleteUser(user)
                 val remaining = accountRepository.getAllUsers()
-                if (remaining.isNotEmpty()) {
-                    accountRepository.setCurrentUser(remaining.first())
-                } else {
-                    accountRepository.logout()
+                when {
+                    remaining.isEmpty() -> accountRepository.logout()
+                    // 删除的不是当前账号时，保持当前登录不变
+                    isCurrentUser -> accountRepository.setCurrentUser(remaining.first())
                 }
                 updateData()
             }

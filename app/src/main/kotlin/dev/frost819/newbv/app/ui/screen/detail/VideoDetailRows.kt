@@ -325,7 +325,8 @@ internal fun RelatedVideoRow(
     CollectWatchLaterEffects(watchLaterViewModel)
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // 获得焦点的卡片会放大并带外框，间距太小会盖住标题
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = str(R.string.common_16),

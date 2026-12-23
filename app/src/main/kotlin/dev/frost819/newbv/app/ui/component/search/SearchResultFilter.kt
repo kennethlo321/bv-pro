@@ -2,6 +2,7 @@ package dev.frost819.newbv.app.ui.component.search
 
 import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.readableFilterChipColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,7 +22,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Button
 import androidx.tv.material3.FilterChip
-import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
@@ -101,20 +101,9 @@ fun SearchResultFilter(
                                 selected = currentOrder == order,
                                 onClick = { currentOrder = order },
                                 modifier = Modifier.touchClickable(onClick = { currentOrder = order }),
-                                colors =
-                                    FilterChipDefaults.colors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    ),
+                                colors = readableFilterChipColors(),
                             ) {
-                                Text(
-                                    text = label,
-                                    color =
-                                        if (currentOrder == order) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                )
+                                Text(text = label)
                             }
                         }
                     }
@@ -136,20 +125,9 @@ fun SearchResultFilter(
                                 selected = currentDuration == duration,
                                 onClick = { currentDuration = duration },
                                 modifier = Modifier.touchClickable(onClick = { currentDuration = duration }),
-                                colors =
-                                    FilterChipDefaults.colors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    ),
+                                colors = readableFilterChipColors(),
                             ) {
-                                Text(
-                                    text = label,
-                                    color =
-                                        if (currentDuration == duration) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                )
+                                Text(text = label)
                             }
                         }
                     }

@@ -1,6 +1,7 @@
 package dev.frost819.newbv.app.util
 
 import com.google.common.truth.Truth.assertThat
+import dev.frost819.newbv.biliapi.http.entity.BiliApiException
 import dev.frost819.newbv.biliapi.http.entity.RiskControlException
 import org.junit.jupiter.api.Test
 import java.io.IOException
@@ -46,6 +47,23 @@ class LoadErrorMessagesTest {
     @Test
     fun `unknown exception maps to load failure message`() {
         assertThat(IllegalStateException("boom").toPlaybackLoadErrorMessage())
+            .isEqualTo("影片源載入失敗，請稍後重試")
+    }
+
+    @Test
+    fun `server refusal shows the server's own reason`() {
+        val error = RuntimeException("wrapped", BiliApiException(-10403, "抱歉您所在地区不可观看！"))
+
+        assertThat(error.toPlaybackLoadErrorMessage()).isEqualTo("抱歉您所在地区不可观看！")
+    }
+
+    @Test
+    fun `server refusal without readable text keeps the general message`() {
+        listOf("", "0", "Forbidden", null).forEach { message ->
+            assertThat(BiliApiException(-403, message).toPlaybackLoadErrorMessage())
+                .isEqualTo("影片源載入失敗，請稍後重試")
+        }
+        assertThat(BiliApiException(-404, "啥都木有").toPlaybackLoadErrorMessage())
             .isEqualTo("影片源載入失敗，請稍後重試")
     }
 

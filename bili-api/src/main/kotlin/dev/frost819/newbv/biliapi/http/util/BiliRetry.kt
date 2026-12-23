@@ -6,7 +6,10 @@ import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.http.HttpMethod
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -16,8 +19,9 @@ internal const val BILI_MAX_RETRIES = 2
 /**
  * B 站接口统一的失败重试策略。
  *
- * - 网络 I/O 异常（连不上、连接被重置等，不含 SSL 错误）：任何请求都重试——请求根本没送达服务器，重发是安全的。
- * - 超时：只重试 GET。POST（点赞、投币、发弹幕）超时可能已经在服务器生效，重发会重复执行。
+ * - 根本连不上（域名解析失败、连接被拒、无路由）：任何请求都重试——请求没送达服务器，重发是安全的。
+ * - 超时、连接中途断开等其余网络异常（不含 SSL 错误）：只重试 GET。POST（点赞、投币、发弹幕）
+ *   可能已经在服务器生效，只是没收到回应，重发会重复执行。
  * - 服务器 5xx：只重试 GET，理由同上。
  * - 协程取消与非 I/O 异常（如反序列化错误、SSL 校验失败）：不重试。
  *
@@ -41,7 +45,8 @@ internal fun shouldRetryOnException(
         cause is CancellationException && cause !is HttpRequestTimeoutException -> false
         cause.isTimeout() -> method == HttpMethod.Get
         cause is SSLException -> false
-        cause is IOException -> true
+        cause is ConnectException || cause is UnknownHostException || cause is NoRouteToHostException -> true
+        cause is IOException -> method == HttpMethod.Get
         else -> false
     }
 

@@ -84,6 +84,7 @@ fun VideoPlayerController(
     seekerState: State<SeekerState>,
     onPlay: () -> Unit,
     onPause: () -> Unit,
+    onTogglePlayPause: () -> Unit,
     onExit: () -> Unit,
     onGoTime: (time: Long) -> Unit,
     onBackToStart: () -> Unit,
@@ -131,6 +132,9 @@ fun VideoPlayerController(
     var seekChangeCount by remember { mutableLongStateOf(0L) }
     var lastSeekChangeTime by remember { mutableLongStateOf(0L) }
     var seekCountdown: Job? by remember { mutableStateOf(null) }
+
+    // 本次 OK 是否在播放画面上按下；在进度条或菜单上按下、收起后才松开的不算
+    var confirmPressed by remember { mutableStateOf(false) }
 
     // 常显进度条
     var showPersistentSeek by remember { mutableStateOf(Prefs.showPersistentSeek) }
@@ -187,7 +191,7 @@ fun VideoPlayerController(
             scope.launch {
                 delay(1000)
                 onGoTime(goTime)
-                if (uiState.playerState != PlayerState.Playing) onPlay()
+                onPlay()
                 isSeeking = false
                 hideController()
             }
@@ -208,7 +212,7 @@ fun VideoPlayerController(
     fun onSeekGoTime() {
         seekCountdown?.cancel()
         onGoTime(goTime)
-        if (uiState.playerState != PlayerState.Playing) onPlay()
+        onPlay()
         isSeeking = false
         hideController()
     }
@@ -338,17 +342,17 @@ fun VideoPlayerController(
             }
 
             Key.MediaPlayPause -> {
-                onPlay()
+                onTogglePlayPause()
                 return true
             }
 
             Key.MediaPlay -> {
-                if (uiState.playerState != PlayerState.Playing) onPlay()
+                onPlay()
                 return true
             }
 
             Key.MediaPause -> {
-                if (uiState.playerState == PlayerState.Playing) onPause()
+                onPause()
                 return true
             }
         }
@@ -358,15 +362,21 @@ fun VideoPlayerController(
             when (event.key) {
                 in confirmKeys -> {
                     if (event.type == KeyEventType.KeyDown) {
+                        if (event.nativeKeyEvent.repeatCount == 0) confirmPressed = true
                         if (event.nativeKeyEvent.isLongPress) {
+                            confirmPressed = false
                             showMenuController = true
                         }
                         return true
                     } else {
+                        // 确认跳转时按下由进度条处理，控制栏随即收起，松开才落到这里；
+                        // 不能再当作「播放/暂停」，否则刚跳转就会被暂停
+                        if (!confirmPressed) return true
+                        confirmPressed = false
                         if (uiState.showBackToStart) {
                             onBackToStart()
                         } else {
-                            onPlay()
+                            onTogglePlayPause()
                         }
                         return true
                     }
@@ -426,7 +436,7 @@ fun VideoPlayerController(
                                     closeAllControllers()
                                 }
                             },
-                            onDoubleTap = { onPlay() },
+                            onDoubleTap = { onTogglePlayPause() },
                             onSeekDelta = { deltaMs ->
                                 if (!isSeeking) goTime = seekerState.value.currentTime
                                 goTime = (goTime + deltaMs).coerceIn(0L, seekerState.value.totalDuration)
@@ -516,23 +526,15 @@ fun VideoPlayerController(
                             .clip(MaterialTheme.shapes.medium)
                             .background(Color.Black.copy(alpha = 0.5f)),
                 ) {
-                    Text(
-                        modifier = Modifier.padding(8.dp),
-                        text = seekerState.value.debugInfo,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    DebugInfoText(seekerState)
                 }
             }
 
             // 常显进度条
             if (showPersistentSeek && !showInfoSeekController) {
-                VideoProgressSeek(
+                PersistentSeek(
                     modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
-                    duration = seekerState.value.totalDuration,
-                    position = seekerState.value.currentTime,
-                    bufferedPercentage = seekerState.value.bufferedPercentage,
-                    isPersistentSeek = true,
+                    seekerState = seekerState,
                 )
             }
 
@@ -540,7 +542,7 @@ fun VideoPlayerController(
             if (uiState.subtitleId != -1L) {
                 BottomSubtitle(
                     subtitleData = uiState.subtitleData,
-                    currentTime = seekerState.value.currentTime,
+                    currentTime = { seekerState.value.currentTime },
                     fontSize =
                         androidx.compose.ui.unit.TextUnit(
                             uiState.subtitleState.fontSize.toFloat(),
@@ -564,9 +566,10 @@ fun VideoPlayerController(
             // 播放状态提示
             PlayStateTips(
                 isPlaying = uiState.playerState == PlayerState.Playing,
-                isBuffering = uiState.isBuffering,
+                // 缓冲期间按了暂停：立即显示暂停图标，而不是继续转圈
+                isBuffering = uiState.isBuffering && uiState.playRequested,
                 errorMessage = uiState.playerState.errorMessage,
-                // 出错后按 OK 会走 onPlay → togglePlayPause → 重试
+                // 出错后按 OK 会走 onTogglePlayPause → togglePlayPause → 重试
                 showRetryHint = true,
             )
 
@@ -594,7 +597,7 @@ fun VideoPlayerController(
                 show = showInfoSeekController,
                 isSeeking = isSeeking,
                 goTime = goTime,
-                seekerState = seekerState.value,
+                seekerState = { seekerState.value },
                 title = uiState.title,
                 clock = uiState.clock,
                 onlineWatching = uiState.onlineWatching,
@@ -607,7 +610,7 @@ fun VideoPlayerController(
                 onDirectionRight = ::onDirectionRight,
                 onSeekGoTime = ::onSeekGoTime,
                 onSeekToPosition = ::onSeekToPosition,
-                onPlayPause = { onPlay() },
+                onPlayPause = { onTogglePlayPause() },
                 onDanmakuSwitchChange = { onToggleDanmaku() },
                 onShowSettings = { showMenuController = true },
                 onShowRelatedVideos = { showRelatedVideosController = true },
@@ -667,6 +670,36 @@ fun VideoPlayerController(
             )
         }
     }
+}
+
+// 播放位置每 0.1 秒更新一次。以下两个组件把读取范围限制在自己内部，
+// 否则整个覆盖层（菜单、列表、提示等）会跟着每秒重组十次。
+
+/** 常显进度条。 */
+@Composable
+private fun PersistentSeek(
+    modifier: Modifier,
+    seekerState: State<SeekerState>,
+) {
+    val state = seekerState.value
+    VideoProgressSeek(
+        modifier = modifier,
+        duration = state.totalDuration,
+        position = state.currentTime,
+        bufferedPercentage = state.bufferedPercentage,
+        isPersistentSeek = true,
+    )
+}
+
+/** 调试信息文字。 */
+@Composable
+private fun DebugInfoText(seekerState: State<SeekerState>) {
+    Text(
+        modifier = Modifier.padding(8.dp),
+        text = seekerState.value.debugInfo,
+        color = Color.White,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 /**

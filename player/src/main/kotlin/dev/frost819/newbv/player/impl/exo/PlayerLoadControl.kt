@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
  * 策略只有两个变量：
  * - **字节预算**随设备堆上限缩放（堆的 1/6，夹在 16~96MiB），是真正的内存闸门；
  * - **时间上限**统一 60 秒，只用来吸收 CDN 的间歇性停顿；其余时间参数固定不变
- *   （起播 1s、卡顿恢复 3s、常驻目标 5s）。
+ *   （起播 1s、卡顿恢复 3s、低于 25s 就继续加载）。
  *
  * 两者取先到者：[DefaultLoadControl.Builder.setPrioritizeTimeOverSizeThresholds] 置 `false`，
  * 保证字节预算生效（否则时间窗未满足时会继续加载、继续占内存）。
@@ -76,14 +76,15 @@ internal object PlayerLoadControl {
  *
  * @property targetBufferBytes 分配器可占用的字节上限（视频 + 音频）。
  * @property maxBufferMs 缓冲上限时长（毫秒），达到后停止加载。
- * @property minBufferMs 常驻缓冲目标时长（毫秒）：不足该值时继续加载。
+ * @property minBufferMs 缓冲低于该值（毫秒）就重新开始加载。达到上限停止后，若等到只剩几秒才恢复，
+ *   网络稍有停顿就会卡顿，因此留 25 秒；内存仍由 [targetBufferBytes] 限制。
  * @property bufferForPlaybackMs 起播 / seek 后开始播放所需的最小时长（毫秒）。
  * @property bufferForPlaybackAfterRebufferMs 卡顿恢复后重新起播所需的最小时长（毫秒）。
  */
 internal data class PlayerBufferPolicy(
     val targetBufferBytes: Int,
     val maxBufferMs: Int,
-    val minBufferMs: Int = 5_000,
+    val minBufferMs: Int = 25_000,
     val bufferForPlaybackMs: Int = 1_000,
     val bufferForPlaybackAfterRebufferMs: Int = 3_000,
 )

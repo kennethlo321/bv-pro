@@ -1,6 +1,5 @@
 package dev.frost819.newbv.biliapi.http
 
-import dev.frost819.newbv.biliapi.util.BiliText
 import bilibili.community.service.dm.v1.DmSegMobileReply
 import bilibili.community.service.dm.v1.DmWebViewReply
 import dev.frost819.newbv.biliapi.entity.SpiData
@@ -80,6 +79,7 @@ import dev.frost819.newbv.biliapi.http.util.encApiSign
 import dev.frost819.newbv.biliapi.http.util.injectCookies
 import dev.frost819.newbv.biliapi.http.util.installBiliRetry
 import dev.frost819.newbv.biliapi.http.util.useSharedBiliClient
+import dev.frost819.newbv.biliapi.http.util.throwIfRiskControlled
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -93,6 +93,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
@@ -385,14 +386,13 @@ object BiliHttpApi {
                     parameter("try_look", "1")
                 }
             }
-        val rawText = response.bodyAsText()
-        val parsed = json.decodeFromString<JsonObject>(rawText)
-        val data = parsed["data"]
-        if (data is JsonObject && "v_voucher" in data) {
-            throw dev.frost819.newbv.biliapi.http.entity.RiskControlException(
-                BiliText[BiliText.Key.RiskControl],
-            )
-        }
+        return response.checkedBody()
+    }
+
+    /** 解析响应；服务器要求验证时抛出风控异常，而不是得到空数据，见 [throwIfRiskControlled]。 */
+    private suspend inline fun <reified T> HttpResponse.checkedBody(): T {
+        val rawText = bodyAsText()
+        throwIfRiskControlled(json, rawText)
         return json.decodeFromString(rawText)
     }
 
@@ -1884,7 +1884,7 @@ object BiliHttpApi {
                 tid?.let { parameter("tids", it) }
                 order?.let { parameter("order", it) }
                 duration?.let { parameter("duration", it) }
-            }.body()
+            }.checkedBody()
 
     /**
      * 分类搜索与[keyword]相关的[type]类型的相关结果
@@ -1906,7 +1906,7 @@ object BiliHttpApi {
                 order?.let { parameter("order", it) }
                 duration?.let { parameter("duration", it) }
                 header("referer", "https://search.bilibili.com/")
-            }.body()
+            }.checkedBody()
 
     /** 获取番剧首页数据 */
     suspend fun getPgcWebInitialStateData(pgcType: PgcType): PgcWebInitialStateData {

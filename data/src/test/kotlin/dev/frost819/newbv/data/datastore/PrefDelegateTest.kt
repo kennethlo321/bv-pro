@@ -10,7 +10,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -141,7 +141,7 @@ class PrefDelegateTest {
             assertThat(flow.value).isEqualTo(AppLanguage.Simplified)
 
             Prefs.appLanguage = AppLanguage.Traditional
-            delay(200)
+            Prefs.awaitWrites()
 
             assertThat(flow.value).isEqualTo(AppLanguage.Traditional)
         }
@@ -159,7 +159,7 @@ class PrefDelegateTest {
             assertThat(flow.value).isEqualTo(2f)
 
             Prefs.density = 3.5f
-            delay(200)
+            Prefs.awaitWrites()
 
             assertThat(flow.value).isEqualTo(3.5f)
         }
@@ -185,12 +185,11 @@ class PrefDelegateTest {
     }
 
     @Test
-    fun `launchPersist executes block`() =
+    fun `awaitWrites returns once the value is stored`() =
         runBlocking {
-            var executed = false
-            Prefs.launchPersist { executed = true }
-            delay(200)
-            assertThat(executed).isTrue()
+            Prefs.sid = "stored"
+            Prefs.awaitWrites()
+            assertThat(dataStore.data.first()[PrefKeys.sid]).isEqualTo("stored")
         }
 
     // ===== 覆盖全部 Prefs setter =====
@@ -223,7 +222,7 @@ class PrefDelegateTest {
             Prefs.cacheThreshold = 300
             Prefs.playerCustomShortcuts = "[{\"key\":\"test\"}]"
 
-            delay(200)
+            Prefs.awaitWrites()
 
             assertThat(Prefs.sid).isEqualTo("test_sid")
             assertThat(Prefs.enableSoftwareVideoDecoder).isTrue()
@@ -239,7 +238,7 @@ class PrefDelegateTest {
     fun `custom buvid3 is preserved across reinit`() =
         runBlocking {
             Prefs.buvid3 = "custom_buvid3_value"
-            delay(200)
+            Prefs.awaitWrites()
 
             Prefs.resetForTesting()
             Prefs.init(dataStore)

@@ -9,12 +9,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import dev.frost819.newbv.app.ui.component.player.LivePlayerController
 import dev.frost819.newbv.app.ui.component.rememberDoublePressExit
@@ -25,6 +30,7 @@ import dev.frost819.newbv.app.viewmodel.live.LivePlayerViewModel
 import dev.frost819.newbv.app.viewmodel.player.DanmakuViewModel
 import dev.frost819.newbv.danmaku.component.DanmakuPlayerCompose
 import dev.frost819.newbv.player.BvVideoPlayer
+import kotlinx.coroutines.delay
 
 /**
  * 直播播放器页面。
@@ -51,6 +57,14 @@ fun LivePlayerScreen(
 
     val danmakuEnabled = danmakuState.enabledTypes.isNotEmpty()
 
+    // 每秒看一次时间；分钟没变时值相等，不会触发重组
+    val clock by produceState(getClock()) {
+        while (true) {
+            delay(1_000)
+            value = getClock()
+        }
+    }
+
     // 双击退出：TV 遥控器（Controller onBack）和非 TV（BackHandler）共用同一计时器
     val handleBack =
         rememberDoublePressExit(
@@ -58,6 +72,25 @@ fun LivePlayerScreen(
             message = str(R.string.common_37),
         )
     BackHandler { handleBack() }
+
+    // 切到后台（主页键、屏保）时停流，回到前台再恢复；否则会在后台继续出声并占用流量。
+    // 与点播一致用 ON_PAUSE：部分桌面有持续动画，ON_STOP 可能迟到数秒，期间仍会出声
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_PAUSE -> {
+                        viewModel.onEnterBackground()
+                        danmakuViewModel.pause()
+                    }
+                    Lifecycle.Event.ON_RESUME -> viewModel.onEnterForeground()
+                    else -> {}
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(uiState.playerState) {
         when (uiState.playerState) {
@@ -86,7 +119,7 @@ fun LivePlayerScreen(
         title = uiState.title,
         areaName = uiState.areaName,
         onlineCount = uiState.onlineCount,
-        clock = getClock(),
+        clock = clock,
         danmakuEnabled = danmakuEnabled,
         danmakuState = danmakuState,
         availableQualities = uiState.availableQualities,

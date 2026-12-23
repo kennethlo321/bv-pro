@@ -8,12 +8,26 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import kotlin.coroutines.cancellation.CancellationException
 
-/** [shouldRetryOnException] 的单元测试：超时只重试 GET，其余网络异常都重试，取消不重试。 */
+/** [shouldRetryOnException] 的单元测试：没送达的请求都重试，可能已送达的只重试 GET，取消不重试。 */
 class BiliRetryTest {
     @Test
-    fun `network failure is retried for any method`() {
+    fun `request that never reached the server is retried for any method`() {
+        listOf(
+            java.net.ConnectException("refused"),
+            java.net.UnknownHostException("api.bilibili.com"),
+            java.net.NoRouteToHostException(),
+        ).forEach {
+            assertThat(shouldRetryOnException(HttpMethod.Get, it)).isTrue()
+            assertThat(shouldRetryOnException(HttpMethod.Post, it)).isTrue()
+        }
+    }
+
+    /** 投币等请求可能已生效，只是回应没收到：重发会多投一次。 */
+    @Test
+    fun `connection lost midway is retried for GET only`() {
         assertThat(shouldRetryOnException(HttpMethod.Get, IOException("reset"))).isTrue()
-        assertThat(shouldRetryOnException(HttpMethod.Post, IOException("reset"))).isTrue()
+        assertThat(shouldRetryOnException(HttpMethod.Post, IOException("reset"))).isFalse()
+        assertThat(shouldRetryOnException(HttpMethod.Post, java.net.SocketException("Connection reset"))).isFalse()
     }
 
     @Test

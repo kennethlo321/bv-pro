@@ -261,6 +261,11 @@ class AccountRepositoryImpl
                 biliJct = null
                 accessToken = null
             }
+            // 请求签名直接读取 BiliHttpApi 的会话字段，不清掉的话退出后仍会带着旧账号的 Cookie
+            BiliHttpApi.sessData = ""
+            BiliHttpApi.biliJct = ""
+            BiliHttpApi.mid = null
+            BiliHttpApi.accessToken = ""
             danmakuFilterRepository.onAccountChanged(null)
             channelRepository.close()
             _uiState.value = AccountUiState()

@@ -2,13 +2,13 @@ package dev.frost819.newbv.danmaku.util
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.runtime.remember
+import android.graphics.Color
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -18,145 +18,119 @@ import com.caverock.androidsvg.SVG
 import dev.frost819.newbv.biliapi.entity.danmaku.DanmakuMaskFrame
 import dev.frost819.newbv.biliapi.entity.danmaku.DanmakuMobMaskFrame
 import dev.frost819.newbv.biliapi.entity.danmaku.DanmakuWebMaskFrame
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * 基础蒙版 Modifier：将 Bitmap 以 [BlendMode.DstIn] 方式叠加到内容上。
+ * 一帧可直接绘制的蒙版。
  *
- * 通过 saveLayer + DstIn 混合实现"挖空"效果，仅保留 Bitmap 中非透明区域的内容。
- *
- * @param bitmap      蒙版 Bitmap（ARGB_8888）
- * @param videoAspectRatio 视频宽高比（如 1920/1080 ≈ 1.777），用于将蒙版对齐到视频区域
+ * 位图会被 [DanmakuMaskRenderer] 重复使用，因此刻意不是 data class：
+ * 每一帧都是新的实例，界面据此得知内容已变。
  */
-fun Modifier.bitmapMask(
-    bitmap: Bitmap,
-    videoAspectRatio: Float,
-): Modifier =
-    composed {
-        val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
+class DanmakuMaskImage internal constructor(
+    internal val image: ImageBitmap,
+)
 
-        drawWithContent {
-            drawIntoCanvas { canvas ->
-                canvas.saveLayer(Rect(Offset.Zero, size), Paint())
-                drawContent()
+/**
+ * 把蒙版帧解码成位图。
+ *
+ * 蒙版每秒可变几十次。解码在后台线程进行，位图轮流重复使用，
+ * 不会每帧都在主线程解码并产生新的位图垃圾。
+ * 同一实例只能由一个协程依次调用。
+ */
+class DanmakuMaskRenderer {
+    /** 三张轮替：正在绘制的那张不会同时被改写。 */
+    private val bitmaps = arrayOfNulls<Bitmap>(3)
+    private var next = 0
+    private var pixels = IntArray(0)
 
-                val screenWidth = size.width
-                val screenHeight = size.height
-                val screenAspectRatio = screenWidth / screenHeight
-
-                val dstWidth: Float
-                val dstHeight: Float
-                val offsetX: Float
-                val offsetY: Float
-
-                if (videoAspectRatio > screenAspectRatio) {
-                    dstWidth = screenWidth
-                    dstHeight = dstWidth / videoAspectRatio
-                    offsetX = 0f
-                    offsetY = (screenHeight - dstHeight) / 2f
-                } else {
-                    dstHeight = screenHeight
-                    dstWidth = dstHeight * videoAspectRatio
-                    offsetY = 0f
-                    offsetX = (screenWidth - dstWidth) / 2f
+    /** 解码 [frame]；数据无效时返回 null（不应用蒙版）。 */
+    suspend fun render(frame: DanmakuMaskFrame): DanmakuMaskImage? =
+        withContext(Dispatchers.Default) {
+            runCatching {
+                when (frame) {
+                    is DanmakuWebMaskFrame -> renderWeb(frame)
+                    is DanmakuMobMaskFrame -> renderMob(frame)
                 }
-
-                drawImage(
-                    image = imageBitmap,
-                    dstOffset = IntOffset(offsetX.toInt(), offsetY.toInt()),
-                    dstSize = IntSize(dstWidth.toInt(), dstHeight.toInt()),
-                    blendMode = BlendMode.DstIn,
-                )
-
-                canvas.restore()
-            }
+            }.getOrNull()
         }
-    }
 
-/**
- * WebMask 蒙版 Modifier：将 SVG 数据渲染为 Bitmap 后应用 [bitmapMask]。
- *
- * [DanmakuWebMaskFrame] 包含 base64 编码的 SVG 字符串，先解码再渲染为 Bitmap。
- * Bitmap 创建结果会被 remember，只在帧数据变化时重新解析 SVG。
- *
- * @param frame      WebMask 帧数据
- * @param aspectRatio 视频宽高比（用于蒙版对齐）
- */
-fun Modifier.danmakuWebMask(
-    frame: DanmakuWebMaskFrame,
-    aspectRatio: Float,
-): Modifier =
-    composed {
+    /** WebMask：SVG。 */
+    private fun renderWeb(frame: DanmakuWebMaskFrame): DanmakuMaskImage {
+        val svg = SVG.getFromString(frame.svg)
         val bitmap =
-            remember(frame) {
-                val svgObj =
-                    runCatching { SVG.getFromString(frame.svg) }.getOrNull()
-                        ?: return@remember null
-
-                val svgWidth = svgObj.documentWidth.toInt().coerceAtLeast(1)
-                val svgHeight = svgObj.documentHeight.toInt().coerceAtLeast(1)
-
-                val bmp = Bitmap.createBitmap(svgWidth, svgHeight, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(bmp)
-                svgObj.renderToCanvas(canvas)
-                bmp
-            } ?: return@composed this
-
-        bitmapMask(bitmap, aspectRatio)
+            bitmap(
+                svg.documentWidth.toInt().coerceAtLeast(1),
+                svg.documentHeight.toInt().coerceAtLeast(1),
+            )
+        bitmap.eraseColor(Color.TRANSPARENT)
+        svg.renderToCanvas(Canvas(bitmap))
+        return DanmakuMaskImage(bitmap.asImageBitmap())
     }
 
-/**
- * MobMask 蒙版 Modifier：将 1bpp 像素数据解码为 Bitmap 后应用 [bitmapMask]。
- *
- * [DanmakuMobMaskFrame] 包含帧的宽高和 1bit/pixel 的位图数据（MSB first）。
- * 位图数据被解码为 ARGB_8888 Bitmap（0bit = BLACK，1bit = TRANSPARENT），实现"挖空"效果。
- * Bitmap 创建结果会被 remember，只在帧数据变化时重新解码。
- *
- * @param frame      MobMask 帧数据
- * @param aspectRatio 视频宽高比（用于蒙版对齐）
- */
-fun Modifier.danmakuMobMask(
-    frame: DanmakuMobMaskFrame,
-    aspectRatio: Float,
-): Modifier =
-    composed {
-        val bitmap =
-            remember(frame) {
-                val width = frame.width
-                val height = frame.height
-                val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-
-                val pixels =
-                    IntArray(width * height) { i ->
-                        val byteIndex = i / 8
-                        val bitOffset = 7 - (i % 8)
-                        val bit = (frame.image[byteIndex].toInt() shr bitOffset) and 1
-                        if (bit == 1) android.graphics.Color.TRANSPARENT else android.graphics.Color.BLACK
-                    }
-                bmp.setPixels(pixels, 0, width, 0, 0, width, height)
-                bmp
-            }
-
-        bitmapMask(bitmap, aspectRatio)
+    /** MobMask：1bit/pixel（MSB first），0 = 显示弹幕，1 = 挖空。 */
+    private fun renderMob(frame: DanmakuMobMaskFrame): DanmakuMaskImage {
+        val count = frame.width * frame.height
+        if (pixels.size != count) pixels = IntArray(count)
+        val image = frame.image
+        for (i in 0 until count) {
+            val bit = (image[i shr 3].toInt() shr (7 - (i and 7))) and 1
+            pixels[i] = if (bit == 1) Color.TRANSPARENT else Color.BLACK
+        }
+        val bitmap = bitmap(frame.width, frame.height)
+        bitmap.setPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+        return DanmakuMaskImage(bitmap.asImageBitmap())
     }
 
+    private fun bitmap(
+        width: Int,
+        height: Int,
+    ): Bitmap {
+        val index = next
+        next = (next + 1) % bitmaps.size
+        val old = bitmaps[index]
+        if (old != null && old.width == width && old.height == height) return old
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmaps[index] = it }
+    }
+}
+
 /**
- * 弹幕蒙版 Modifier（统一入口）。
+ * 弹幕蒙版 Modifier：通过 saveLayer + [BlendMode.DstIn] 实现「挖空」，仅保留蒙版非透明区域的内容。
  *
- * 自动根据 [DanmakuMaskFrame] 的具体类型（[DanmakuWebMaskFrame] / [DanmakuMobMaskFrame]）
- * 分发到对应的 Modifier 实现。
+ * [mask] 只在绘制阶段读取：换帧时只重绘弹幕层，不触发重组。
  *
- * @param frame      蒙版帧数据，null 时不应用任何效果
- * @param aspectRatio 视频宽高比（用于蒙版对齐到视频区域）
+ * @param videoAspectRatio 视频宽高比（如 1920/1080 ≈ 1.777），用于将蒙版对齐到视频区域
+ * @param mask 当前蒙版，null 时不应用任何效果
  */
 fun Modifier.danmakuMask(
-    frame: DanmakuMaskFrame?,
-    aspectRatio: Float,
+    videoAspectRatio: Float,
+    mask: () -> DanmakuMaskImage?,
 ): Modifier =
-    composed {
-        if (frame == null) return@composed this
+    drawWithContent {
+        val image = mask()?.image
+        if (image == null) {
+            drawContent()
+            return@drawWithContent
+        }
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(Offset.Zero, size), Paint())
+            drawContent()
 
-        when (frame) {
-            is DanmakuWebMaskFrame -> danmakuWebMask(frame, aspectRatio)
-            is DanmakuMobMaskFrame -> danmakuMobMask(frame, aspectRatio)
+            val dstWidth: Float
+            val dstHeight: Float
+            if (videoAspectRatio > size.width / size.height) {
+                dstWidth = size.width
+                dstHeight = dstWidth / videoAspectRatio
+            } else {
+                dstHeight = size.height
+                dstWidth = dstHeight * videoAspectRatio
+            }
+            drawImage(
+                image = image,
+                dstOffset = IntOffset(((size.width - dstWidth) / 2f).toInt(), ((size.height - dstHeight) / 2f).toInt()),
+                dstSize = IntSize(dstWidth.toInt(), dstHeight.toInt()),
+                blendMode = BlendMode.DstIn,
+            )
+            canvas.restore()
         }
     }

@@ -7,7 +7,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -307,6 +306,19 @@ class PrefsTest {
             assertThat(Prefs.isLogin).isTrue()
         }
 
+    @Test
+    fun `last of many quick changes is what stays`() =
+        runBlocking {
+            repeat(200) { Prefs.uid = it.toLong() }
+            Prefs.uid = 12345L
+            awaitAsyncWrite()
+
+            Prefs.resetForTesting()
+            Prefs.init(dataStore)
+
+            assertThat(Prefs.uid).isEqualTo(12345L)
+        }
+
     // ===== buvid 自动生成测试 =====
 
     @Test
@@ -460,13 +472,8 @@ class PrefsTest {
         assertThat(HomeTopNavItem.fromCode(999)).isEqualTo(HomeTopNavItem.Dynamics)
     }
 
-    /**
-     * 等待异步写入完成。
-     *
-     * Prefs 的写入是异步的（launchPersist 在 IO 协程执行），
-     * 需要短暂等待确保 DataStore 持久化完成。
-     */
+    /** 等待异步写入完成。 */
     private suspend fun awaitAsyncWrite() {
-        delay(200)
+        Prefs.awaitWrites()
     }
 }

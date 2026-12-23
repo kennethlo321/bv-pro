@@ -21,7 +21,10 @@ import dev.frost819.newbv.biliapi.repositories.ToViewRepository
 import dev.frost819.newbv.core.log.Loggers
 import dev.frost819.newbv.data.datastore.Prefs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -132,6 +135,11 @@ class PersonalViewModel
         private var followingPageNumber: Int = 1
         private var followingTotal: Int = 0
 
+        // 刷新、换收藏夹、换筛选时取消进行中的加载：新的一次不会被忽略，旧结果也不会混进新列表
+        private var historyJob: Job? = null
+        private var favoriteJob: Job? = null
+        private var followingJob: Job? = null
+
         init {
             _uiState.update { it.copy(isLogin = Prefs.isLogin) }
             if (Prefs.isLogin) {
@@ -225,11 +233,10 @@ class PersonalViewModel
          * 超过 [LOAD_TIMEOUT_MS] 未返回时标记为加载失败。
          */
         fun loadHistory() {
-            viewModelScope.launch {
-                val current = _uiState.value
-                if (current.historyLoading || !current.historyHasMore) return@launch
-
-                _uiState.update { it.copy(historyLoading = true, historyError = false) }
+            val current = _uiState.value
+            if (current.historyLoading || !current.historyHasMore) return
+            _uiState.update { it.copy(historyLoading = true, historyError = false) }
+            historyJob = viewModelScope.launch {
 
                 runCatching {
                     withTimeout(LOAD_TIMEOUT_MS) {
@@ -262,9 +269,10 @@ class PersonalViewModel
          * 刷新历史记录。
          */
         fun refreshHistory() {
+            historyJob?.cancel()
             historyCursor = 0L
             _uiState.update {
-                it.copy(historyItems = emptyList(), historyHasMore = true, historyError = false)
+                it.copy(historyItems = emptyList(), historyHasMore = true, historyError = false, historyLoading = false)
             }
             loadHistory()
         }
@@ -279,36 +287,30 @@ class PersonalViewModel
          * 加载完成后自动加载第一个收藏夹的视频列表。
          */
         fun loadFavoriteFolders() {
-            viewModelScope.launch {
-                if (_uiState.value.favoriteLoading) return@launch
-
-                _uiState.update { it.copy(favoriteLoading = true, favoriteError = false) }
-
-                runCatching {
-                    withTimeout(LOAD_TIMEOUT_MS) {
-                        val mid = Prefs.uid
+            favoriteJob?.cancel()
+            _uiState.update { it.copy(favoriteLoading = true, favoriteError = false) }
+            favoriteJob =
+                viewModelScope.launch {
+                    loadFavorite("folders") {
                         val folders =
                             favoriteRepository.getAllFavoriteFolderMetadataList(
-                                mid = mid,
+                                mid = Prefs.uid,
                                 preferApiType = prefApiType(),
                             )
-                        _uiState.update { it.copy(favoriteFolders = folders) }
-                        if (folders.isNotEmpty()) {
-                            val firstFolder = folders.first()
-                            _uiState.update { it.copy(currentFolderId = firstFolder.id) }
-                            loadFavoriteItems(firstFolder.id, forceRefresh = true)
+                        currentCoroutineContext().ensureActive()
+                        val first = folders.firstOrNull()
+                        favoritePageNumber = 1
+                        _uiState.update {
+                            it.copy(
+                                favoriteFolders = folders,
+                                favoriteItems = emptyList(),
+                                favoriteHasMore = first != null,
+                                currentFolderId = first?.id ?: -1L,
+                            )
                         }
+                        if (first != null) loadFavoritePage(first.id)
                     }
-                }.onFailure { error ->
-                    if (error is CancellationException && error !is TimeoutCancellationException) {
-                        throw error
-                    }
-                    logger.error(error) { "Failed to load favorite folders" }
-                    _uiState.update { it.copy(favoriteError = true) }
                 }
-
-                _uiState.update { it.copy(favoriteLoading = false) }
-            }
         }
 
         /**
@@ -321,56 +323,60 @@ class PersonalViewModel
             folderId: Long,
             forceRefresh: Boolean = false,
         ) {
-            viewModelScope.launch {
-                val current = _uiState.value
-                if (current.favoriteLoading) return@launch
-
-                if (forceRefresh || folderId != current.currentFolderId) {
-                    favoritePageNumber = 1
-                    _uiState.update {
-                        it.copy(
-                            favoriteItems = emptyList(),
-                            favoriteHasMore = true,
-                            favoriteError = false,
-                            currentFolderId = folderId,
-                        )
-                    }
+            val current = _uiState.value
+            val otherFolder = folderId != current.currentFolderId
+            if (forceRefresh || otherFolder) {
+                // 同一收藏夹的第一页已在加载：不必重来
+                if (!otherFolder && current.favoriteLoading && current.favoriteItems.isEmpty()) return
+                favoriteJob?.cancel()
+                favoritePageNumber = 1
+                _uiState.update {
+                    it.copy(favoriteItems = emptyList(), favoriteHasMore = true, currentFolderId = folderId)
                 }
-
-                if (!current.favoriteHasMore && !forceRefresh) return@launch
-
-                _uiState.update { it.copy(favoriteLoading = true, favoriteError = false) }
-
-                runCatching {
-                    withTimeout(LOAD_TIMEOUT_MS) {
-                        val data: FavoriteFolderData =
-                            favoriteRepository.getFavoriteFolderData(
-                                mediaId = folderId,
-                                pageNumber = favoritePageNumber,
-                                preferApiType = prefApiType(),
-                            )
-                        favoritePageNumber++
-                        val videoItems =
-                            data.medias.filter {
-                                it.type ==
-                                    dev.frost819.newbv.biliapi.entity.FavoriteItemType.Video
-                            }
-                        _uiState.update {
-                            it.copy(
-                                favoriteItems = it.favoriteItems + videoItems,
-                                favoriteHasMore = data.hasMore,
-                            )
-                        }
-                    }
-                }.onFailure { error ->
-                    if (error is CancellationException && error !is TimeoutCancellationException) {
-                        throw error
-                    }
-                    logger.error(error) { "Failed to load favorite items for folder $folderId" }
-                    _uiState.update { it.copy(favoriteError = true) }
+            } else if (current.favoriteLoading || !current.favoriteHasMore) {
+                return
+            }
+            _uiState.update { it.copy(favoriteLoading = true, favoriteError = false) }
+            favoriteJob =
+                viewModelScope.launch {
+                    loadFavorite("folder $folderId") { loadFavoritePage(folderId) }
                 }
+        }
 
-                _uiState.update { it.copy(favoriteLoading = false) }
+        /** 执行收藏加载并统一处理超时、失败与加载标记；被取消时不碰状态，由取代它的那次负责。 */
+        private suspend fun loadFavorite(
+            what: String,
+            block: suspend () -> Unit,
+        ) {
+            runCatching {
+                withTimeout(LOAD_TIMEOUT_MS) { block() }
+            }.onFailure { error ->
+                if (error is CancellationException && error !is TimeoutCancellationException) {
+                    throw error
+                }
+                logger.error(error) { "Failed to load favorite $what" }
+                _uiState.update { it.copy(favoriteError = true) }
+            }
+            _uiState.update { it.copy(favoriteLoading = false) }
+        }
+
+        /** 加载 [folderId] 的下一页并接到列表末尾。 */
+        private suspend fun loadFavoritePage(folderId: Long) {
+            val data: FavoriteFolderData =
+                favoriteRepository.getFavoriteFolderData(
+                    mediaId = folderId,
+                    pageNumber = favoritePageNumber,
+                    preferApiType = prefApiType(),
+                )
+            currentCoroutineContext().ensureActive()
+            favoritePageNumber++
+            val videoItems = data.medias.filter { it.type == dev.frost819.newbv.biliapi.entity.FavoriteItemType.Video }
+            _uiState.update {
+                it.copy(
+                    // 翻页期间收藏夹变动会让同一视频再次出现；网格以 id 为 key，重复会崩溃
+                    favoriteItems = (it.favoriteItems + videoItems).distinctBy { item -> item.id },
+                    favoriteHasMore = data.hasMore,
+                )
             }
         }
 
@@ -400,11 +406,10 @@ class PersonalViewModel
          * 使用页码分页，每页 30 条。
          */
         fun loadFollowingSeasons() {
-            viewModelScope.launch {
-                val current = _uiState.value
-                if (current.followingLoading || !current.followingHasMore) return@launch
-
-                _uiState.update { it.copy(followingLoading = true, followingError = false) }
+            val current = _uiState.value
+            if (current.followingLoading || !current.followingHasMore) return
+            _uiState.update { it.copy(followingLoading = true, followingError = false) }
+            followingJob = viewModelScope.launch {
 
                 runCatching {
                     withTimeout(LOAD_TIMEOUT_MS) {
@@ -418,9 +423,11 @@ class PersonalViewModel
                         followingPageNumber++
                         followingTotal = data.total
                         _uiState.update {
+                            // 网格以 seasonId 为 key，翻页出现重复会崩溃
+                            val merged = (it.followingSeasons + data.list).distinctBy { season -> season.seasonId }
                             it.copy(
-                                followingSeasons = it.followingSeasons + data.list,
-                                followingHasMore = it.followingSeasons.size + data.list.size < followingTotal,
+                                followingSeasons = merged,
+                                followingHasMore = data.list.isNotEmpty() && merged.size < followingTotal,
                             )
                         }
                     }
@@ -446,6 +453,7 @@ class PersonalViewModel
             type: FollowingSeasonType,
             status: FollowingSeasonStatus,
         ) {
+            followingJob?.cancel()
             followingPageNumber = 1
             followingTotal = 0
             _uiState.update {
@@ -455,6 +463,7 @@ class PersonalViewModel
                     followingSeasons = emptyList(),
                     followingHasMore = true,
                     followingError = false,
+                    followingLoading = false,
                 )
             }
             loadFollowingSeasons()
@@ -464,6 +473,7 @@ class PersonalViewModel
          * 刷新追番列表。
          */
         fun refreshFollowingSeasons() {
+            followingJob?.cancel()
             followingPageNumber = 1
             followingTotal = 0
             _uiState.update {
@@ -471,6 +481,7 @@ class PersonalViewModel
                     followingSeasons = emptyList(),
                     followingHasMore = true,
                     followingError = false,
+                    followingLoading = false,
                 )
             }
             loadFollowingSeasons()

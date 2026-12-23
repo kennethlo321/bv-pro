@@ -76,7 +76,7 @@ import kotlinx.coroutines.delay
  * @param show 是否显示
  * @param isSeeking 是否正在 seek
  * @param goTime seek 预览位置（毫秒）
- * @param seekerState 进度条状态
+ * @param seekerState 进度条状态；用函数传入，只在控制栏显示时读取，收起后不会每 0.1 秒重组
  * @param title 视频标题
  * @param clock 时钟（hour, minute）
  * @param onlineWatching 同时观看人数文案（空串时不显示）
@@ -105,7 +105,7 @@ fun ControllerVideoInfo(
     show: Boolean,
     isSeeking: Boolean,
     goTime: Long,
-    seekerState: SeekerState,
+    seekerState: () -> SeekerState,
     title: String,
     clock: Pair<Int, Int>,
     onlineWatching: String,
@@ -154,7 +154,7 @@ fun ControllerVideoInfo(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 isSeeking = isSeeking,
                 goTime = goTime,
-                seekerState = seekerState,
+                seekerState = seekerState(),
                 videoShot = videoShot,
                 videoShotCache = videoShotCache,
                 isPgc = isPgc,
@@ -540,12 +540,13 @@ private fun ControllerVideoInfoPreview() {
             show = true,
             isSeeking = false,
             goTime = 0L,
-            seekerState =
+            seekerState = {
                 SeekerState(
                     totalDuration = 600_000L,
                     currentTime = 120_000L,
                     bufferedPercentage = 50,
-                ),
+                )
+            },
             title = "範例影片標題",
             clock = Pair(14, 30),
             onlineWatching = "9.4萬+",

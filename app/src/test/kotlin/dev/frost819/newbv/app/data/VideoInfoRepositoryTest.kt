@@ -310,6 +310,21 @@ class VideoInfoRepositoryTest {
             assertThat(repository.videoList.value[0].ugcPages).isNull()
         }
 
+    /** 几百集的合集：只查正在播放的前后各 10 集，且查过的不再查。 */
+    @Test
+    fun `updateUgcPages only asks about nearby videos once`() =
+        runTest(testDispatcher) {
+            repository.updateVideoList((1L..200L).map { VideoListItem(aid = it, cid = it, title = "$it") })
+            coEvery { videoDetailRepository.getUgcPages(any(), any()) } returns emptyList()
+
+            repository.updateUgcPages(preferApiType = ApiType.Web, aroundAid = 100)
+            coVerify(exactly = 21) { videoDetailRepository.getUgcPages(any(), any()) }
+
+            repository.updateUgcPages(preferApiType = ApiType.Web, aroundAid = 101)
+            coVerify(exactly = 22) { videoDetailRepository.getUgcPages(any(), any()) }
+            coVerify(exactly = 1) { videoDetailRepository.getUgcPages(111, any()) }
+        }
+
     @Test
     fun `updateUgcPages failure leaves item unchanged`() =
         runTest(testDispatcher) {
@@ -331,7 +346,7 @@ class VideoInfoRepositoryTest {
     @Test
     fun `updateHistory sets lastPlayedCid and lastPlayedTime in sharedState`() =
         runTest(testDispatcher) {
-            repository.updateHistory(progress = 600, lastPlayedCid = 200L)
+            repository.updateHistory(aid = 1L, progress = 600, lastPlayedCid = 200L)
             advanceUntilIdle()
 
             assertThat(repository.videoSharedState.value?.lastPlayedCid).isEqualTo(200L)
@@ -341,7 +356,7 @@ class VideoInfoRepositoryTest {
     @Test
     fun `updateHistory with negative progress sets negative value`() =
         runTest(testDispatcher) {
-            repository.updateHistory(progress = -1, lastPlayedCid = 0L)
+            repository.updateHistory(aid = 1L, progress = -1, lastPlayedCid = 0L)
             advanceUntilIdle()
 
             assertThat(repository.videoSharedState.value?.lastPlayedTime).isEqualTo(-1)
@@ -353,12 +368,38 @@ class VideoInfoRepositoryTest {
             repository.videoSharedState.test {
                 assertThat(awaitItem()).isNull()
 
-                repository.updateHistory(progress = 100, lastPlayedCid = 42L)
+                repository.updateHistory(aid = 1L, progress = 100, lastPlayedCid = 42L)
                 advanceUntilIdle()
 
                 val shared = awaitItem()
                 assertThat(shared?.lastPlayedCid).isEqualTo(42L)
             }
+        }
+
+    @Test
+    fun `updateHistory for another video starts its own state`() =
+        runTest(testDispatcher) {
+            repository.updateHistory(aid = 1L, progress = 100, lastPlayedCid = 11L)
+            repository.updateHistory(aid = 2L, progress = 90, lastPlayedCid = 222L)
+
+            val shared = repository.videoSharedState.value
+            assertThat(shared?.aid).isEqualTo(2L)
+            assertThat(shared?.lastPlayedCid).isEqualTo(222L)
+            assertThat(shared?.lastPlayedTime).isEqualTo(90)
+            // 只写入过历史：点赞等标记未知，不能拿去覆盖详情页
+            assertThat(shared?.actionsKnown).isFalse()
+        }
+
+    @Test
+    fun `updateHistory for the same video keeps its action flags`() =
+        runTest(testDispatcher) {
+            repository.updateVideoDetail(fakeVideoDetail())
+            val before = requireNotNull(repository.videoSharedState.value)
+
+            repository.updateHistory(aid = before.aid, progress = 100, lastPlayedCid = 42L)
+
+            assertThat(repository.videoSharedState.value)
+                .isEqualTo(before.copy(lastPlayedCid = 42L, lastPlayedTime = 100))
         }
 
     // ── reset ────────────────────────────────────────────────────────
@@ -369,7 +410,7 @@ class VideoInfoRepositoryTest {
             val items = listOf(VideoListItem(aid = 1, cid = 10, title = "影片1"))
             repository.updateVideoList(items)
             repository.updateVideoDetail(fakeVideoDetail())
-            repository.updateHistory(progress = 100, lastPlayedCid = 50L)
+            repository.updateHistory(aid = 1L, progress = 100, lastPlayedCid = 50L)
             advanceUntilIdle()
 
             assertThat(repository.videoList.value).isNotEmpty()

@@ -15,3 +15,9 @@ HSPLdev/frost819/newbv/data/**->**(**)**
 Ldev/frost819/newbv/data/**;
 HSPLcoil3/**->**(**)**
 Lcoil3/**;
+HSPLdev/frost819/newbv/player/**->**(**)**
+Ldev/frost819/newbv/player/**;
+HSPLdev/frost819/newbv/danmaku/**->**(**)**
+Ldev/frost819/newbv/danmaku/**;
+HSPLcom/kuaishou/akdanmaku/**->**(**)**
+Lcom/kuaishou/akdanmaku/**;

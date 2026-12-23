@@ -153,13 +153,14 @@ private fun PgcGrid(
     val gridState = rememberLazyGridState()
 
     LaunchedEffect(gridState) {
+        // 连同列表长度一起观察：新内容没铺满屏幕时，最后可见的位置可能不变，仍需继续加载
         snapshotFlow {
             gridState.layoutInfo.visibleItemsInfo
                 .lastOrNull()
-                ?.index
+                ?.index to state.items.size
         }.distinctUntilChanged()
-            .filter { index ->
-                index != null && index >= state.items.size - 10
+            .filter { (index, size) ->
+                index != null && index >= size - 10
             }.collect {
                 viewModel.loadMore()
             }

@@ -23,6 +23,9 @@ import javax.inject.Inject
 
 private const val LOAD_TIMEOUT_MS = 10_000L
 
+/** 连续遇到这么多空页就当作没有更多，避免无止境地请求。 */
+private const val MAX_EMPTY_PAGES = 5
+
 /**
  * PGC 影视分区 UI 状态。
  *
@@ -130,6 +133,8 @@ class PgcViewModel
          * 加载更多当前分区 Feed 数据。
          *
          * 超时或失败时标记 error，不中断已有数据。
+         * 服务器有时回空页但注明还有下一页（例如「电影」的第一页），此时自动接着取，
+         * 否则画面没有变化，就再没有任何东西会触发加载。
          */
         fun loadMore() {
             val current = _uiState.value
@@ -139,20 +144,26 @@ class PgcViewModel
             loadJob = viewModelScope.launch {
 
                 runCatching {
-                    withTimeout(LOAD_TIMEOUT_MS) {
+                    for (page in 1..MAX_EMPTY_PAGES) {
                         val data: PgcFeedData =
-                            pgcRepository.getFeed(
-                                pgcType = currentType,
-                                cursor = cursor,
-                            )
+                            withTimeout(LOAD_TIMEOUT_MS) {
+                                pgcRepository.getFeed(
+                                    pgcType = currentType,
+                                    cursor = cursor,
+                                )
+                            }
                         ensureActive()
                         cursor = data.cursor
+                        if (data.items.isEmpty() && data.hasNext && page < MAX_EMPTY_PAGES) continue
                         _uiState.update {
                             it.copy(
                                 items = it.items + data.items,
-                                hasMore = data.hasNext,
+                                hasMore = data.hasNext && data.items.isNotEmpty(),
+                                // 与内容同时更新：界面看到新内容时若未铺满屏幕，会立即要求下一页
+                                loading = false,
                             )
                         }
+                        break
                     }
                 }.onFailure { error ->
                     if (error is CancellationException && error !is TimeoutCancellationException) {

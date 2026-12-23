@@ -109,7 +109,7 @@ class LoginRepository {
                 localId = "0",
                 ts = (System.currentTimeMillis() / 1000).toInt(),
             )
-        println(response)
+        // 不可打印 response：登录成功时含 access_token、refresh_token 与 Cookie，会随日志外泄
         var resultCookies: WebCookies? = null
         val resultState =
             when (response.code) {

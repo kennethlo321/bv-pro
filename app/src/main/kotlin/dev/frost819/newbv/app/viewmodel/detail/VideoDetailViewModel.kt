@@ -127,14 +127,19 @@ class VideoDetailViewModel
             viewModelScope.launch {
                 videoInfoRepository.videoSharedState
                     .collect { state ->
-                        val matched = state?.takeIf { it.aid == aid }
+                        // 共享状态始终属于「最近打开 / 播放的视频」。本页仍在返回栈中时它可能已是别的视频，
+                        // 点赞状态与播放历史都只采纳属于本页视频的，否则「播放」会带上别的视频的分 P。
+                        // 只凭 bvid 进入时路由 aid 为 0，以已加载的详情为准。
+                        val pageAid = _uiState.value.detail?.aid ?: aid
+                        val matched = state?.takeIf { it.aid == pageAid }
+                        val actions = matched?.takeIf { it.actionsKnown }
                         _uiState.update {
                             it.copy(
-                                isLiked = matched?.liked ?: it.isLiked,
-                                isCoined = matched?.coined ?: it.isCoined,
-                                isFavorite = matched?.favorited ?: it.isFavorite,
-                                historyLastPlayedCid = state?.lastPlayedCid ?: it.historyLastPlayedCid,
-                                historyLastPlayedTime = state?.lastPlayedTime ?: it.historyLastPlayedTime,
+                                isLiked = actions?.liked ?: it.isLiked,
+                                isCoined = actions?.coined ?: it.isCoined,
+                                isFavorite = actions?.favorited ?: it.isFavorite,
+                                historyLastPlayedCid = matched?.lastPlayedCid ?: it.historyLastPlayedCid,
+                                historyLastPlayedTime = matched?.lastPlayedTime ?: it.historyLastPlayedTime,
                             )
                         }
                     }

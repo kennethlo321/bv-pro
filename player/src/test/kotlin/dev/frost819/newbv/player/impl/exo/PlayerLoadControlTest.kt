@@ -100,6 +100,16 @@ class PlayerLoadControlTest {
     }
 
     @Test
+    fun `refills long before the buffer runs out`() {
+        // Given: 缓冲已满，停止加载
+        assertThat(loadControl.shouldContinueLoading(parameters(bufferedDurationUs = 65_000_000))).isFalse()
+        assertThat(loadControl.shouldContinueLoading(parameters(bufferedDurationUs = 40_000_000))).isFalse()
+
+        // Then: 剩 20 秒时已恢复加载，而不是等到最后几秒
+        assertThat(loadControl.shouldContinueLoading(parameters(bufferedDurationUs = 20_000_000))).isTrue()
+    }
+
+    @Test
     fun `back buffer is disabled`() {
         // Then: 不回看缓冲，避免高码率流长期持有已播样本
         assertThat(loadControl.getBackBufferDurationUs(playerId)).isEqualTo(0L)

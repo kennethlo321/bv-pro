@@ -266,7 +266,7 @@ class PlayerViewModelTest {
     fun `togglePlayPause starts when paused`() =
         runTest(testDispatcher) {
             setVideoPlayer(mockPlayer)
-            every { mockPlayer.isPlaying } returns false
+            viewModel.pausePlayback()
 
             viewModel.togglePlayPause()
 
@@ -1017,7 +1017,7 @@ class PlayerViewModelTest {
 
             viewModel.trySendHeartbeat()
 
-            verify(exactly = 0) { videoInfoRepository.updateHistory(any(), any()) }
+            verify(exactly = 0) { videoInfoRepository.updateHistory(any(), any(), any()) }
         }
 
     // ── 解码回退 (#288) ───────────────────────────────────────
@@ -1219,6 +1219,7 @@ class PlayerViewModelTest {
             setVideoPlayer(mockPlayer)
             every { mockPlayer.currentPosition } returns 9000L
             updateUiState { it.copy(aid = 1L, cid = 2L, playerState = PlayerState.Error("網路異常")) }
+            setPlayData(PlayData(dashVideos = listOf(dashVideo(80, 7, "avc1.640028")), dashAudios = emptyList()))
             coEvery { videoPlayRepository.getPlayData(any(), any(), any()) } returns
                 PlayData(
                     dashVideos = listOf(dashVideo(80, 7, "avc1.640028")),
@@ -1232,6 +1233,31 @@ class PlayerViewModelTest {
             verify { mockPlayer.playUrl("https://example.com/80-7.m4s", "https://example.com/audio-30280.m4s") }
             verify { mockPlayer.seekTo(9000L) }
             assertThat(viewModel.uiState.value.playerState).isNotInstanceOf(PlayerState.Error::class.java)
+        }
+
+    /** 首次加载就失败时还没有画质列表：重试要完整加载，否则播得到但画质菜单是空的。 */
+    @Test
+    fun `retry after a failed first load fills the quality menu`() =
+        runTest(testDispatcher) {
+            setVideoPlayer(mockPlayer)
+            updateUiState { it.copy(aid = 1L, cid = 2L, playerState = PlayerState.Error("網路異常")) }
+            coEvery { videoPlayRepository.getPlayData(any(), any(), any()) } returns
+                PlayData(
+                    dashVideos = listOf(dashVideo(80, 7, "avc1.640028")),
+                    dashAudios = listOf(dashAudio(30280)),
+                )
+
+            viewModel.togglePlayPause()
+            // 加载在 IO 线程进行，播放回到主线程（测试调度器）
+            for (i in 1..200) {
+                advanceUntilIdle()
+                if (viewModel.uiState.value.availableQuality.isNotEmpty()) break
+                Thread.sleep(20)
+            }
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.availableQuality.keys).containsExactly(80)
+            assertThat(viewModel.uiState.value.availableAudio).isNotEmpty()
         }
 
     private fun dashVideo(

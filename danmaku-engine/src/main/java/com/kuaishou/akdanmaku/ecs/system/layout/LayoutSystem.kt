@@ -89,14 +89,13 @@ internal class LayoutSystem(
         val currentTimeMills = currentTimeMs
         var needSync = false
 
-        getEntities()
-            .filter { entity ->
-                val filter = entity.filter ?: return@filter false
-                !filter.filtered // 过滤
-            }.onEach { entity ->
-                val item = entity.dataComponent?.item ?: return@onEach
+        // 每帧执行：两次直接遍历，不用 filter/onEach 链（每帧产生多个临时列表，触发垃圾回收）
+        val entities = getEntities()
+        entities.forEach { entity ->
+            if (entity.filter?.filtered == false) {
+                val item = entity.dataComponent?.item ?: return@forEach
                 if (item.state == ItemState.Measuring) {
-                    return@onEach
+                    return@forEach
                 }
                 val needRemeasure = !item.drawState.isMeasured(config.measureGeneration)
                 if (item.state < ItemState.Measuring || needRemeasure) {
@@ -107,11 +106,12 @@ internal class LayoutSystem(
                     cacheManager.requestMeasure(item, displayer, config)
                     needSync = true
                 }
-            }.filter { entity ->
-                val item = entity.dataComponent?.item ?: return@filter false
-                item.state >= ItemState.Measured
-            }.forEach { entity ->
+            }
+        }
+        entities.forEach { entity ->
+            if (entity.filter?.filtered == false) {
                 val item = entity.dataComponent?.item ?: return@forEach
+                if (item.state < ItemState.Measured) return@forEach
                 val drawState = item.drawState
                 val layout =
                     entity.layout ?: createComponent(LayoutComponent::class.java, entity, item) ?: return@forEach
@@ -133,6 +133,7 @@ internal class LayoutSystem(
                 }
                 layout.position.set(drawState.positionX, drawState.positionY)
             }
+        }
         if (isPaused) {
             if (needSync) {
                 cacheManager.requestBuildSign()

@@ -4,18 +4,23 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.state.search.SearchResultItem
 import dev.frost819.newbv.app.ui.state.search.SearchResultUiState
 import dev.frost819.newbv.app.ui.state.search.TypedSearchResult
+import dev.frost819.newbv.app.util.isRiskControl
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.repositories.SearchFilterDuration
 import dev.frost819.newbv.biliapi.repositories.SearchFilterOrderType
 import dev.frost819.newbv.biliapi.repositories.SearchRepository
 import dev.frost819.newbv.biliapi.repositories.SearchType
+import dev.frost819.newbv.core.l10n.str
 import dev.frost819.newbv.core.log.Loggers
 import dev.frost819.newbv.data.datastore.Prefs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -55,6 +60,9 @@ class SearchResultViewModel
         private val _uiState = MutableStateFlow(SearchResultUiState())
         val uiState = _uiState.asStateFlow()
 
+        /** 每个类型进行中的加载；重新搜索时取消，否则旧筛选条件的结果会混进新列表。 */
+        private val loadJobs = mutableMapOf<SearchType, Job>()
+
         init {
             if (routeKeyword.isNotBlank()) {
                 search(routeKeyword)
@@ -64,9 +72,11 @@ class SearchResultViewModel
         /**
          * 设置搜索关键词并启动搜索。
          *
-         * 重置所有分页和结果，对 4 种类型并行加载第一页。
+         * 重置所有分页和结果，加载当前标签的第一页。
          */
         fun search(keyword: String) {
+            loadJobs.values.forEach { it.cancel() }
+            loadJobs.clear()
             _uiState.update {
                 it.copy(
                     keyword = keyword,
@@ -76,7 +86,8 @@ class SearchResultViewModel
                         },
                 )
             }
-            SearchType.entries.forEach { loadMore(it) }
+            // 只搜当前标签，其余等切换过去才加载：同时发 5 个搜索请求很容易触发风控，结果全部为空
+            loadMore(_uiState.value.activeType)
         }
 
         /**
@@ -103,9 +114,9 @@ class SearchResultViewModel
             val result = state.results[type] ?: return
             if (result.isLoading || !result.hasMore) return
 
-            updateResult(type) { it.copy(isLoading = true, error = false) }
+            updateResult(type) { it.copy(isLoading = true, error = false, errorMessage = null) }
 
-            viewModelScope.launch {
+            loadJobs[type] = viewModelScope.launch {
                 runCatching {
                     withTimeout(LOAD_TIMEOUT_MS) {
                         searchRepository.searchType(
@@ -119,6 +130,7 @@ class SearchResultViewModel
                         )
                     }
                 }.onSuccess { searchResult ->
+                    ensureActive()
                     val newItems =
                         when (type) {
                             SearchType.Video -> searchResult.videos.map { SearchResultItem.VideoItem(it) }
@@ -141,7 +153,7 @@ class SearchResultViewModel
                                         is SearchResultItem.UserItem -> "u_${item.user.mid}"
                                         is SearchResultItem.LiveRoomItem -> "l_${item.room.roomId}"
                                     }
-                                }.toSet()
+                                }.toMutableSet()
                         val dedupedNewItems =
                             newItems.filter { item ->
                                 val key =
@@ -151,7 +163,8 @@ class SearchResultViewModel
                                         is SearchResultItem.UserItem -> "u_${item.user.mid}"
                                         is SearchResultItem.LiveRoomItem -> "l_${item.room.roomId}"
                                     }
-                                key !in existingIds
+                                // add 返回 false 表示已出现过：同一页内的重复也要去掉
+                                existingIds.add(key)
                             }
                         // hasMore 由 Repository 根据 API 返回的 numPages 判断
                         val hasMore = searchResult.hasMore && dedupedNewItems.isNotEmpty()
@@ -171,7 +184,13 @@ class SearchResultViewModel
                         throw e
                     }
                     logger.warn { "Failed to load search result: type=$type, $e" }
-                    updateResult(type) { it.copy(isLoading = false, error = true) }
+                    updateResult(type) {
+                        it.copy(
+                            isLoading = false,
+                            error = true,
+                            errorMessage = if (e.isRiskControl()) str(R.string.load_error_messages_1) else null,
+                        )
+                    }
                 }
             }
         }

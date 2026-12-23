@@ -1,6 +1,7 @@
 package dev.frost819.newbv.player.impl.exo
 
 import android.content.Context
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -161,7 +162,13 @@ class ExoMediaPlayer(
                 .setLoadControl(PlayerLoadControl.create())
                 .setSeekForwardIncrementMs(1000 * 10)
                 .setSeekBackIncrementMs(1000 * 5)
-                .build()
+                .apply {
+                    // Media3 默认向系统上报视频帧率，Android 12+ 会据此把整个 app 限制在同一帧率：
+                    // 看 30fps 视频时弹幕与菜单也只剩 30fps。电视换帧率本来就不是无缝的，上报没有好处。
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
+                    }
+                }.build()
 
         mPlayer?.addListener(this)
     }

@@ -2,15 +2,19 @@ package dev.frost819.newbv.biliapi.entity.video
 
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 
+/**
+ * 拖动进度时的缩略图。
+ *
+ * @property times 每张缩略图对应的时间（秒）
+ * @property images 各张大图的地址；一张大图含 [imageCountX] × [imageCountY] 个缩略图，用到时才下载
+ */
 data class VideoShot(
     val times: List<UShort>,
-    val images: List<ByteArray?>,
+    val images: List<String>,
     val imageCountX: Int,
     val imageCountY: Int,
     val imageWidth: Int,
@@ -19,20 +23,6 @@ data class VideoShot(
     companion object {
         suspend fun fromVideoShot(videoShot: dev.frost819.newbv.biliapi.http.entity.video.VideoShot): VideoShot? =
             withContext(Dispatchers.IO) {
-                val images =
-                    videoShot.image
-                        .map { imageUrl ->
-                            async {
-                                runCatching {
-                                    BiliHttpApi.download(imageUrl)
-                                }.getOrNull()
-                            }
-                        }.awaitAll()
-                if (images.contains(null)) {
-                    println("download video shot images failed")
-                    return@withContext null
-                }
-
                 val timeBinary =
                     runCatching {
                         BiliHttpApi.download(
@@ -58,7 +48,7 @@ data class VideoShot(
 
                 return@withContext VideoShot(
                     times = times.drop(1),
-                    images = images,
+                    images = videoShot.image,
                     imageCountX = videoShot.imgXLen,
                     imageCountY = videoShot.imgYLen,
                     imageWidth = videoShot.imgXSize,

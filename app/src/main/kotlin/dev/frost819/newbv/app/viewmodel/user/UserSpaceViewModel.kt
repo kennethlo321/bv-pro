@@ -219,7 +219,8 @@ class UserSpaceViewModel
                 }.onSuccess { data ->
                     _uiState.update {
                         it.copy(
-                            videos = it.videos + data.videos,
+                            // 翻页期间 UP 主发新视频会让末项再次出现；网格以 aid 为 key，重复会崩溃
+                            videos = (it.videos + data.videos).distinctBy { video -> video.aid },
                             loading = false,
                             hasMore = data.page.hasNext,
                         )

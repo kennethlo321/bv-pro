@@ -73,13 +73,16 @@ fun LoadingTip(modifier: Modifier = Modifier) {
 /**
  * 加载失败提示组件。
  *
- * 显示 "加载失败" 文本，用于网络超时或请求报错场景。
+ * 显示 "加载失败" 文本，用于网络超时或请求报错场景；知道具体原因时用 [text] 说明。
  */
 @Composable
-fun ErrorTip(modifier: Modifier = Modifier) {
+fun ErrorTip(
+    modifier: Modifier = Modifier,
+    text: String? = null,
+) {
     Text(
         modifier = modifier,
-        text = stringResource(id = R.string.load_failed),
+        text = text ?: stringResource(id = R.string.load_failed),
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
@@ -98,6 +101,8 @@ fun ErrorTip(modifier: Modifier = Modifier) {
  * @param isError 是否加载失败（超时或报错）。
  * @param hasMore 是否还有更多数据。
  * @param itemsIsEmpty 列表是否为空（空列表时不显示"没有更多"）。
+ * @param errorText 具体的失败原因，null 时显示「加载失败」。
+ * @param emptyText 全部加载完仍没有内容时的提示，null 时不显示。
  */
 @Composable
 fun ListFooterTip(
@@ -106,6 +111,8 @@ fun ListFooterTip(
     hasMore: Boolean,
     itemsIsEmpty: Boolean,
     modifier: Modifier = Modifier,
+    errorText: String? = null,
+    emptyText: String? = null,
 ) {
     when {
         isLoading && itemsIsEmpty -> {
@@ -122,13 +129,21 @@ fun ListFooterTip(
             }
         }
 
+        isError && itemsIsEmpty -> {
+            ScreenCenteredBox(modifier = modifier) { ErrorTip(text = errorText) }
+        }
+
         isError -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                ErrorTip()
+                ErrorTip(text = errorText)
             }
+        }
+
+        !hasMore && itemsIsEmpty && emptyText != null -> {
+            ScreenCenteredBox(modifier = modifier) { ErrorTip(text = emptyText) }
         }
 
         !hasMore && !itemsIsEmpty -> {
@@ -154,7 +169,8 @@ private fun ScreenCenteredBox(
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val density = LocalDensity.current
     var top by remember { mutableStateOf<Float?>(null) }
-    val heightPx = top?.let { windowHeight - 2 * it }?.takeIf { it > 0f }
+    // 上方已有轮播图等内容、起点低过屏幕中线时，没法再以整个屏幕居中，改为在剩余空间居中
+    val heightPx = top?.let { if (it * 2 < windowHeight) windowHeight - 2 * it else (windowHeight - it).coerceAtLeast(0f) }
     Box(
         modifier =
             modifier

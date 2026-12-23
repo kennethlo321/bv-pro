@@ -77,6 +77,19 @@ internal class DataSystem(
 
     private val idSet = hashSetOf<Long>()
 
+    /**
+     * 直播模式：时间只会向前走，已播完的弹幕不会再用到，定期丢弃。
+     * 否则热门直播间每秒几十条，看几个小时就会累积几十万条，且每来一条都要把整个列表重新排序。
+     */
+    @Volatile
+    var dropsPassed = false
+
+    /** [clearData] 已被调用，等引擎线程在下一帧开始时执行。 */
+    private var clearRequested = false
+
+    /** 当前持有的弹幕数量（测试用）。 */
+    internal val itemCount: Int get() = sortedData.size
+
     override fun removedFromEngine(engine: Engine) {
         super.removedFromEngine(engine)
         sortedData.clear()
@@ -138,10 +151,12 @@ internal class DataSystem(
         val startTime = currentTimeMs - maxDuration
         val endTime = currentTimeMs + maxDuration
         entityEntryTime = currentTimeMs + PRE_ENTRY_ENTITY_TIME_MS
+        clearIfRequested()
         addPendingItems()
         withTrace("DataSystem_sort") {
             sort()
         }
+        if (dropsPassed && sortedData.size > MAX_PASSED_ITEMS) dropPassedItems(startTime)
         // 当 目前的数据切片不能覆盖以当桥时间为起始点的屏幕时，需要重新切片
         if (forceUpdate ||
             startTime < startTimeMills ||
@@ -153,6 +168,14 @@ internal class DataSystem(
             forceUpdate = false
         }
         createPendingItems()
+    }
+
+    /** 丢弃 [before] 之前的弹幕；列表已按时间排序，只需截掉开头。 */
+    private fun dropPassedItems(before: Long) {
+        synchronized(this) {
+            val firstKept = sortedData.indexOfFirst { it.timePosition >= before }
+            sortedData.subList(0, if (firstKept == -1) sortedData.size else firstKept).clear()
+        }
     }
 
     private fun updateCurrentSlice() {
@@ -242,6 +265,10 @@ internal class DataSystem(
 
     @WorkerThread
     private fun addPendingItems() {
+        // 每帧都会执行：没有新数据时直接返回，否则下面的 removeAll 会逐帧扫描整部视频的弹幕
+        synchronized(this) {
+            if (pendingAddItems.isEmpty() && pendingUpdateItems.isEmpty()) return
+        }
         val pendingItems =
             synchronized(this) {
                 val items = pendingAddItems.toList()
@@ -255,16 +282,20 @@ internal class DataSystem(
                 items
             }
 
-        sortedData.removeAll(updateItems)
-        sortedData.addAll(updateItems)
+        if (updateItems.isNotEmpty()) {
+            sortedData.removeAll(updateItems.toSet())
+            sortedData.addAll(updateItems)
+        }
         sortedData.addAll(pendingItems)
         val beforeStartCount = pendingItems.count { it.data.position < startTimeMills }
         val currentItems = pendingItems.filter { it.data.position in startTimeMills until endTimeMills }
         currentData.startIndex += beforeStartCount
         currentData.endIndex += (beforeStartCount + currentItems.size)
         val currentUpdateItems = updateItems.filter { it.data.position in startTimeMills until endTimeMills }
-        currentData.data.removeAll(currentUpdateItems)
-        currentData.data.addAll(currentUpdateItems)
+        if (currentUpdateItems.isNotEmpty()) {
+            currentData.data.removeAll(currentUpdateItems)
+            currentData.data.addAll(currentUpdateItems)
+        }
         currentData.data.addAll(currentItems)
         pendingCreateItems.addAll(currentItems)
 
@@ -277,6 +308,7 @@ internal class DataSystem(
     private fun createPendingItems() {
         val pendingItems =
             synchronized(this) {
+                if (pendingCreateItems.isEmpty()) return
                 val items = pendingCreateItems.toList()
                 pendingCreateItems.clear()
                 items
@@ -298,15 +330,28 @@ internal class DataSystem(
      * 调用后可直接通过 [addItems] 重新灌入新视频的数据。
      *
      * 注意：[updateData] 等价于增量追加而非整体替换，旧数据必须通过本方法清除。
+     *
+     * 本方法在主线程调用，而实体与数据列表由引擎线程逐帧读写，因此这里只丢弃排队中的旧数据并留下标记，
+     * 真正的清空由引擎线程在下一帧开始时执行（[clearIfRequested]）；之后灌入的新数据不受影响。
      */
     fun clearData() {
+        synchronized(this) {
+            pendingAddItems.clear()
+            pendingUpdateItems.clear()
+            clearRequested = true
+        }
+    }
+
+    private fun clearIfRequested() {
+        synchronized(this) {
+            if (!clearRequested) return
+            clearRequested = false
+        }
         // 先移除实体，避免 update 回调访问已被复位的数据结构
         for (entity in getEntities().toList()) {
             engine.removeEntity(entity)
         }
         synchronized(this) {
-            pendingAddItems.clear()
-            pendingUpdateItems.clear()
             pendingCreateItems.clear()
             sortedData.clear()
             idSet.clear()
@@ -386,6 +431,9 @@ internal class DataSystem(
 
     companion object {
         const val PRE_ENTRY_ENTITY_TIME_MS = 100L
+
+        /** 直播模式下累积超过这么多条才清理一次，避免每帧都截断列表。 */
+        const val MAX_PASSED_ITEMS = 500
     }
 
     override fun onDataAdded(additionalItems: List<DanmakuItem>) {

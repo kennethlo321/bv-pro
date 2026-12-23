@@ -34,6 +34,7 @@ import dev.frost819.newbv.biliapi.entity.DashVideo
 import dev.frost819.newbv.biliapi.entity.PlayData
 import dev.frost819.newbv.biliapi.entity.video.HeartbeatVideoType
 import dev.frost819.newbv.biliapi.entity.video.VideoPage
+import dev.frost819.newbv.biliapi.http.entity.BiliApiException
 import dev.frost819.newbv.biliapi.repositories.AuthRepository
 import dev.frost819.newbv.biliapi.repositories.CoinRepository
 import dev.frost819.newbv.biliapi.repositories.FavoriteRepository
@@ -82,6 +83,9 @@ private const val PLAYER_ACTION_TIMEOUT_MS = 10_000L
 
 /** 同时观看人数刷新间隔（cid 就绪后周期轮询）。 */
 private const val ONLINE_WATCH_REFRESH_MS = 60_000L
+
+/** 切换视频后历史进度迟到时，播放位置仍在此范围内（毫秒）才会跳过去，见 [PlayerViewModel.playNewVideo]。 */
+private const val LATE_HISTORY_MAX_POSITION_MS = 10_000L
 
 /** 原线路重试前的等待（毫秒）：给网络一点时间恢复。 */
 private const val SAME_LINE_RETRY_DELAY_MS = 1_000L
@@ -181,6 +185,15 @@ class PlayerViewModel
         /** 当前播放地址的获取时间（`System.currentTimeMillis`），用于判断是否可能过期。 */
         private var playUrlFetchedAtMs = 0L
 
+        /** 当前视频是否真正播放过；没播放过就没有可上报的进度，避免把历史进度覆盖成 0。 */
+        private var currentVideoPlayed = false
+
+        /** 已切到新视频，但播放器里仍是上一个视频的媒体；此时播放器的位置属于旧视频，不可使用。 */
+        private var playerHoldsPreviousMedia = false
+
+        /** 用户已自行选择当前视频的播放位置（拖动进度 / 回到开头），之后不再套用历史进度。 */
+        private var userChosePosition = false
+
         private val detachedWorkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         private val _uiState = MutableStateFlow(PlayerUiState())
@@ -246,7 +259,8 @@ class PlayerViewModel
                         "onVideoDecodeUnsupported: qn=${_uiState.value.mediaProfileState.qualityId}, " +
                             "codec=${_uiState.value.mediaProfileState.videoCodec}"
                     }
-                    viewModelScope.launch { handleDecodeUnsupported() }
+                    recoveryJob?.cancel()
+                    recoveryJob = viewModelScope.launch { handleDecodeUnsupported() }
                 }
 
                 override fun onAudioDecodeUnsupported() {
@@ -254,7 +268,8 @@ class PlayerViewModel
                         "onAudioDecodeUnsupported: audio=${_uiState.value.mediaProfileState.audio}, " +
                             "codec=${_uiState.value.mediaProfileState.videoCodec}"
                     }
-                    viewModelScope.launch { handleAudioUnsupported() }
+                    recoveryJob?.cancel()
+                    recoveryJob = viewModelScope.launch { handleAudioUnsupported() }
                 }
 
                 override fun onReady() {
@@ -262,7 +277,13 @@ class PlayerViewModel
                     // 起播成功：之后再出错时，原地重试与重新取地址的机会都恢复
                     sameLineRetried = false
                     playUrlRefreshed = false
-                    _uiState.update { it.copy(playerState = PlayerState.Ready) }
+                    _uiState.update {
+                        it.copy(
+                            playerState = PlayerState.Ready,
+                            // 暂停期间缓冲完成不会触发 onPlay，需在此清掉缓冲标记，否则转圈与常亮会一直保持
+                            isBuffering = it.isBuffering && it.playRequested,
+                        )
+                    }
                     updatePlaySpeed(forceUpdate = true)
                     startSeekerUpdater()
                     startDebugInfoUpdater()
@@ -270,6 +291,7 @@ class PlayerViewModel
 
                 override fun onPlay() {
                     logger.info { "onPlay" }
+                    currentVideoPlayed = true
                     _uiState.update { it.copy(playerState = PlayerState.Playing, isBuffering = false) }
                     if (_uiState.value.lastPlayed > 0) {
                         seekToLastPlayed()
@@ -504,28 +526,54 @@ class PlayerViewModel
             clockUpdateJob?.cancel()
         }
 
-        /** 播放/暂停切换；播放出错时改为重试（错误框提示「按 OK 鍵重試」）。 */
+        /**
+         * 播放/暂停切换；播放出错时改为重试（错误框提示「按 OK 鍵重試」）。
+         *
+         * 按播放意图而不是 [AbstractVideoPlayer.isPlaying] 判断：缓冲期间后者为 false，会把「暂停」误当成「播放」。
+         */
         fun togglePlayPause() {
+            if (isPlayIntended) pausePlayback() else play()
+        }
+
+        /** 确保播放：出错时重试，否则继续播放。 */
+        fun play() {
             if (_uiState.value.playerState is PlayerState.Error) {
                 retryAfterError()
-                return
-            }
-            val player = videoPlayer ?: return
-            if (player.isPlaying) {
-                player.pause()
             } else {
-                player.start()
+                resumePlayback()
             }
         }
 
-        /** 暂停视频，不改变其它播放器设置。 */
+        /** 当前是否处于「应该播放」的状态（含缓冲、加载中），出错与播完不算。 */
+        val isPlayIntended: Boolean
+            get() {
+                val state = _uiState.value
+                return state.playRequested &&
+                    state.playerState !is PlayerState.Error &&
+                    state.playerState != PlayerState.Ended
+            }
+
+        /**
+         * 暂停视频，不改变其它播放器设置。
+         *
+         * 缓冲、加载期间同样有效：加载完成后保持暂停，不会自行起播。
+         * 同时取消「即将播放下一集」倒计时，避免离开后在后台切到下一集。
+         */
         fun pausePlayback() {
-            if (videoPlayer?.isPlaying == true) videoPlayer?.pause()
+            cancelPlayNext()
+            _uiState.update { it.copy(playRequested = false) }
+            videoPlayer?.pause()
         }
 
-        /** 恢复视频播放。 */
+        /**
+         * 恢复视频播放。
+         *
+         * 切换视频后新媒体装载前，播放器里仍是上一个视频，此时只记下意图，装载完成后自动起播，
+         * 否则旧视频会重新出声。
+         */
         fun resumePlayback() {
-            if (videoPlayer?.isPlaying != true) videoPlayer?.start()
+            _uiState.update { it.copy(playRequested = true) }
+            if (!playerHoldsPreviousMedia) videoPlayer?.start()
         }
 
         /** 切换当前视频点赞状态，并同步详情页。 */
@@ -645,14 +693,19 @@ class PlayerViewModel
 
         /** 跳转到指定位置（毫秒）。 */
         fun seekToTime(time: Long) {
-            videoPlayer?.seekTo(time)
+            cancelPlayNext()
+            userChosePosition = true
+            // 用户自选的位置优先于历史进度；尚未起播时先记下，起播后再跳转
+            _uiState.update { it.copy(lastPlayed = if (currentVideoPlayed) 0 else (time / 1000).toInt()) }
+            if (!playerHoldsPreviousMedia) videoPlayer?.seekTo(time)
             _seekerState.update { it.copy(currentTime = time) }
         }
 
         /** 回到开头。 */
         fun backToStart() {
             backToStartCountdownJob?.cancel()
-            _uiState.update { it.copy(showBackToStart = false) }
+            userChosePosition = true
+            _uiState.update { it.copy(showBackToStart = false, lastPlayed = 0) }
             videoPlayer?.seekTo(0)
         }
 
@@ -755,6 +808,8 @@ class PlayerViewModel
         fun playNewVideo(newVideo: VideoListItem) {
             recoveryJob?.cancel()
             recoveryJob = null
+            // 用户在「即将播放下一集」倒计时期间自己选了视频：倒计时必须作废，否则稍后会被切走
+            cancelPlayNext()
             videoPlayer?.pause()
 
             val state = _uiState.value
@@ -762,6 +817,11 @@ class PlayerViewModel
             val shouldUpdateList = videoInfoRepository.videoList.value.none { it.aid == newVideo.aid }
 
             syncProgress(viewModelScope)
+
+            // 从这里起播放器的位置仍属于旧视频，直到新媒体装载完成
+            currentVideoPlayed = false
+            playerHoldsPreviousMedia = true
+            userChosePosition = false
 
             // 清空旧视频状态，防止新视频加载失败时残留旧数据
             playData = null
@@ -781,6 +841,7 @@ class PlayerViewModel
                     authorName = newVideo.authorName.orEmpty(),
                     lastPlayed = 0,
                     isBuffering = true,
+                    playRequested = true,
                     playerState = PlayerState.Ready,
                     videoShot = null,
                     danmakuMask = null,
@@ -821,16 +882,13 @@ class PlayerViewModel
                         // 快速连续切换时，过期视频的详情不得覆盖当前视频的状态
                         if (state.aid != newVideo.aid) return@update state
                         state.copy(
-                            lastPlayed =
-                                if (historyCid == newVideo.cid && historyTime > 0) {
-                                    historyTime
-                                } else {
-                                    state.lastPlayed
-                                },
                             // 详情中的作者信息最权威，覆盖列表项携带的初值
                             authorMid = detail?.author?.mid ?: state.authorMid,
                             authorName = detail?.author?.name ?: state.authorName,
                         )
+                    }
+                    if (historyCid == newVideo.cid && historyTime > 0) {
+                        applyHistoryProgress(newVideo, historyTime)
                     }
                 }
             }
@@ -839,6 +897,34 @@ class PlayerViewModel
             }
 
             loadVideoWithResources()
+        }
+
+        /**
+         * 套用切换视频后才异步拿到的历史进度。
+         *
+         * - 还没起播：记入 [PlayerUiState.lastPlayed]，由 onPlay 跳转；
+         * - 刚起播不久：立即跳转，等同于正常的断点续播；
+         * - 已经看了一阵，或用户自己选过位置：放弃。若留着不用，之后任何一次暂停 / 拖动 / 缓冲
+         *   触发的 onPlay 都会突然跳回旧进度。
+         *
+         * @param video 历史进度所属的视频
+         * @param seconds 历史进度（秒）
+         */
+        private fun applyHistoryProgress(
+            video: VideoListItem,
+            seconds: Int,
+        ) {
+            val state = _uiState.value
+            if (state.aid != video.aid || state.cid != video.cid || userChosePosition) return
+            if (!currentVideoPlayed) {
+                _uiState.update { it.copy(lastPlayed = seconds) }
+                return
+            }
+            val position = videoPlayer?.currentPosition ?: return
+            if (position > LATE_HISTORY_MAX_POSITION_MS) return
+            _uiState.update { it.copy(lastPlayed = seconds) }
+            seekToLastPlayed()
+            _uiState.update { it.copy(lastPlayed = 0) }
         }
 
         /** 发送心跳（进度上报）。 */
@@ -924,8 +1010,9 @@ class PlayerViewModel
             }
 
             videoPlayer?.let { player ->
-                // resolveMediaUrls 在开启自动选源时会做测速（挂起），需放入协程
-                viewModelScope.launch {
+                // resolveMediaUrls 在开启自动选源时会做测速（挂起），需放入协程；
+                // 再次换档、换视频或离开时一并取消，否则较慢的旧结果会盖掉新的选择
+                recoveryJob = viewModelScope.launch {
                     // 先解析地址（可能测速）再切换：解析期间旧流照常播放，不出现暂停空档
                     val mediaUrls = resolveMediaUrls(new.qualityId, new.videoCodec, new.audio)
                     if (mediaUrls == null) {
@@ -933,7 +1020,7 @@ class PlayerViewModel
                         failPlayback(str(R.string.player_view_model_4))
                         return@launch
                     }
-                    replayMedia(mediaUrls, player.currentPosition)
+                    replayMedia(mediaUrls, resumePositionOf(player))
                 }
             }
         }
@@ -948,6 +1035,15 @@ class PlayerViewModel
         private fun resetFallbackState() {
             attemptedDecodeProfiles.clear()
             attemptedAudioFallbacks.clear()
+        }
+
+        /** 换源后应回到的位置；播放器里还是上一个视频时返回 0，避免把旧视频的位置带进新视频。 */
+        private fun resumePositionOf(player: AbstractVideoPlayer): Long =
+            if (playerHoldsPreviousMedia) 0L else player.currentPosition
+
+        /** 装载媒体后按播放意图起播或保持暂停（用户可能在加载期间已暂停或离开）。 */
+        private fun startIfRequested(player: AbstractVideoPlayer) {
+            if (_uiState.value.playRequested) player.start() else player.pause()
         }
 
         /**
@@ -968,8 +1064,9 @@ class PlayerViewModel
             player.pause()
             player.playUrl(urls.videoUrl, urls.audioUrl)
             player.prepare()
+            playerHoldsPreviousMedia = false
             if (position > 0) player.seekTo(position)
-            player.start()
+            startIfRequested(player)
         }
 
         /**
@@ -1005,7 +1102,7 @@ class PlayerViewModel
                 return
             }
 
-            val position = player.currentPosition
+            val position = resumePositionOf(player)
             _uiState.update {
                 it.copy(
                     mediaProfileState =
@@ -1047,7 +1144,7 @@ class PlayerViewModel
             }
 
             _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.player_view_model_10, next.displayName)))
-            val position = player.currentPosition
+            val position = resumePositionOf(player)
             _uiState.update {
                 it.copy(
                     mediaProfileState = it.mediaProfileState.copy(audio = next),
@@ -1236,24 +1333,47 @@ class PlayerViewModel
             apiType: ApiType,
         ): PlayData =
             if (_uiState.value.fromSeason) {
-                videoPlayRepository.getPgcPlayData(
-                    aid = aid,
-                    cid = cid,
-                    epid = epid,
-                    preferCodec =
-                        Prefs.defaultVideoCodec.let {
-                            when (it) {
-                                VideoCodec.AVC -> dev.frost819.newbv.biliapi.entity.CodeType.Code264
-                                VideoCodec.HEVC -> dev.frost819.newbv.biliapi.entity.CodeType.Code265
-                                VideoCodec.AV1 -> dev.frost819.newbv.biliapi.entity.CodeType.CodeAv1
-                                else -> dev.frost819.newbv.biliapi.entity.CodeType.NoCode
-                            }
-                        },
-                    preferApiType = apiType,
-                )
+                fetchPgcPlayData(aid, cid, epid, apiType)
             } else {
-                videoPlayRepository.getPlayData(aid = aid, cid = cid, preferApiType = apiType)
+                try {
+                    videoPlayRepository.getPlayData(aid = aid, cid = cid, preferApiType = apiType)
+                } catch (refused: BiliApiException) {
+                    // 大会员专享等节目，普通视频接口只会回「啥都木有」，番剧接口才认得；
+                    // 免费节目两边都能播，因此只在被拒绝后才改问番剧接口
+                    if (epid <= 0) throw refused
+                    logger.info { "Play url refused (${refused.code}), trying the season api: epid=$epid" }
+                    try {
+                        fetchPgcPlayData(aid, cid, epid, apiType)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: BiliApiException) {
+                        throw e // 这里的原因才准确，例如地区限制
+                    } catch (e: Exception) {
+                        refused.addSuppressed(e)
+                        throw refused
+                    }
+                }
             }
+
+        private suspend fun fetchPgcPlayData(
+            aid: Long,
+            cid: Long,
+            epid: Int,
+            apiType: ApiType,
+        ): PlayData =
+            videoPlayRepository.getPgcPlayData(
+                aid = aid,
+                cid = cid,
+                epid = epid,
+                preferCodec =
+                    when (Prefs.defaultVideoCodec) {
+                        VideoCodec.AVC -> dev.frost819.newbv.biliapi.entity.CodeType.Code264
+                        VideoCodec.HEVC -> dev.frost819.newbv.biliapi.entity.CodeType.Code265
+                        VideoCodec.AV1 -> dev.frost819.newbv.biliapi.entity.CodeType.CodeAv1
+                        else -> dev.frost819.newbv.biliapi.entity.CodeType.NoCode
+                    },
+                preferApiType = apiType,
+            )
 
         private fun calculateTargetQuality(
             available: Set<Int>,
@@ -1362,7 +1482,8 @@ class PlayerViewModel
                 }
             player.playUrl(mediaUrls.videoUrl, mediaUrls.audioUrl)
             player.prepare()
-            player.start()
+            playerHoldsPreviousMedia = false
+            startIfRequested(player)
         }
 
         private suspend fun updateVideoShot() {
@@ -1374,12 +1495,13 @@ class PlayerViewModel
                         cid = state.cid,
                         preferApiType = getApiType(),
                     )
-                _uiState.update { it.copy(videoShot = shot) }
+                // 加载期间可能已切到别的视频
+                _uiState.update { if (it.aid == state.aid && it.cid == state.cid) it.copy(videoShot = shot) else it }
             }.onFailure { logger.warn { "Load video shot failed: $it" } }
         }
 
         private suspend fun updateVideoPages() {
-            videoInfoRepository.updateUgcPages(getApiType())
+            videoInfoRepository.updateUgcPages(getApiType(), _uiState.value.aid)
         }
 
         private fun syncProgress(
@@ -1388,6 +1510,8 @@ class PlayerViewModel
             isDetaching: Boolean = false,
         ) {
             val player = videoPlayer ?: return
+            // 还没真正播放过：播放器位置是 0 或属于上一个视频，上报只会毁掉原有进度
+            if (!currentVideoPlayed) return
             val state = _uiState.value
             val currentTime = (player.currentPosition.coerceAtLeast(0) / 1000).toInt()
             val totalTime = (player.duration.coerceAtLeast(0) / 1000).toInt()
@@ -1399,7 +1523,7 @@ class PlayerViewModel
                 }
 
             if (updateLocal) {
-                videoInfoRepository.updateHistory(reportTime, state.cid)
+                videoInfoRepository.updateHistory(state.aid, reportTime, state.cid)
             }
 
             if (!Prefs.incognitoMode) {
@@ -1457,6 +1581,8 @@ class PlayerViewModel
             // 历史接口和 UiState 以秒保存进度，播放器 seek API 使用毫秒。
             val time = _uiState.value.lastPlayed.toLong() * 1000L
             videoPlayer?.seekTo(time)
+            // 用户自选的位置不提示「回到开头」：提示期间按 OK 会跳回开头，而不是暂停
+            if (userChosePosition) return
             _uiState.update { it.copy(showBackToStart = true) }
             backToStartCountdownJob?.cancel()
             backToStartCountdownJob =
@@ -1581,7 +1707,7 @@ class PlayerViewModel
             val videoUrl = videoCdnCandidates.getOrNull(cdnFallbackIndex) ?: return false
             sameLineRetried = true
             val urls = MediaUrls(videoUrl = videoUrl, audioUrl = audioUrlForLine(cdnFallbackIndex))
-            val position = player.currentPosition
+            val position = resumePositionOf(player)
             logger.info { "Retry same line #$cdnFallbackIndex after ${SAME_LINE_RETRY_DELAY_MS}ms" }
             _uiState.update { it.copy(playerState = PlayerState.Ready, isBuffering = true) }
             recoveryJob?.cancel()
@@ -1607,7 +1733,7 @@ class PlayerViewModel
             cdnFallbackIndex = nextIndex
             sameLineRetried = false
             val audioUrl = audioUrlForLine(nextIndex)
-            val position = player.currentPosition
+            val position = resumePositionOf(player)
             logger.info { "CDN fallback #$nextIndex -> $videoUrl" }
             viewModelScope.launch {
                 _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.player_view_model_11)))
@@ -1623,11 +1749,19 @@ class PlayerViewModel
          */
         fun retryAfterError() {
             logger.info { "Manual retry after error" }
+            _uiState.update { it.copy(playRequested = true) }
             recoveryJob?.cancel()
             recoveryJob = null
             playUrlRefreshed = false
             sameLineRetried = false
             cdnFallbackIndex = 0
+            if (playData == null) {
+                // 首次加载就失败：画质、编码、音轨列表都还没有，需完整重新加载
+                _uiState.update { it.copy(playerState = PlayerState.Ready, isBuffering = true) }
+                viewModelScope.launch { _uiEffect.emit(PlayerUiEffect.ShowToast(str(R.string.player_view_model_12))) }
+                loadVideoWithResources()
+                return
+            }
             refreshPlayUrl(java.io.IOException("manual retry"), notice = str(R.string.player_view_model_12))
         }
 
@@ -1646,7 +1780,7 @@ class PlayerViewModel
             val state = _uiState.value
             if (state.aid == 0L || state.cid == 0L) return false
             playUrlRefreshed = true
-            val position = player.currentPosition
+            val position = resumePositionOf(player)
             val profile = state.mediaProfileState
             logger.info { "Refreshing play url for aid=${state.aid} cid=${state.cid}" }
             _uiState.update { it.copy(playerState = PlayerState.Ready, isBuffering = true) }
@@ -1721,8 +1855,10 @@ class PlayerViewModel
                 viewModelScope.launch {
                     _uiState.update { it.copy(showSkipToNextEp = true) }
                     delay(PlayerConstants.COUNTDOWN_DURATION_MS)
-                    playNextTarget(target)
+                    // 倒计时已走完：先解除引用，playNewVideo 取消倒计时时不会连本协程一起取消
+                    playNextCountdownJob = null
                     _uiState.update { it.copy(showSkipToNextEp = false) }
+                    playNextTarget(target)
                 }
         }
 

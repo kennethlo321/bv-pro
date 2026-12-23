@@ -40,6 +40,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -60,6 +61,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 object LiveDataWebSocket {
     private const val OP_HEARTBEAT = 2
+    private const val OP_HEARTBEAT_REPLY = 3
     private const val OP_MESSAGE = 5
     private const val OP_AUTH = 7
     private const val OP_AUTH_REPLY = 8
@@ -68,12 +70,18 @@ object LiveDataWebSocket {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val wsClient by lazy {
-        BiliOkHttpClient.instance
-            .newBuilder()
-            .pingInterval(30, TimeUnit.SECONDS)
-            .build()
-    }
+    /** 应用层心跳间隔（秒）；服务器收到后会回复 [OP_HEARTBEAT_REPLY]。 */
+    private const val HEARTBEAT_SECONDS = 30L
+
+    /** 超过这么久没有收到任何数据（连心跳回复都没有）即视为已断线。 */
+    private const val SILENCE_TIMEOUT_MS = 75_000L
+
+    /** 首次获取连接信息失败时的重试间隔（秒）；次数有限，避免触发风控。 */
+    private val INFO_RETRY_SECONDS = longArrayOf(3, 6, 12, 24, 48)
+
+    // 不设 pingInterval：弹幕服务器不回应 WebSocket 标准 ping，OkHttp 会在第二次 ping 时判定断线，
+    // 结果每分钟断开重连一次，期间的弹幕全部丢失。断线改由应用层心跳的回复判断。
+    private val wsClient get() = BiliOkHttpClient.instance
 
     private val scheduler by lazy {
         Executors.newSingleThreadScheduledExecutor { r ->
@@ -154,6 +162,8 @@ object LiveDataWebSocket {
                         put("uid", uid)
                         put("roomid", roomId)
                         put("protover", 3)
+                        // 与网页端一致：未登录时服务器靠它识别设备
+                        BiliHttpApi.buvid3.takeIf { it.isNotBlank() }?.let { put("buvid", it) }
                         put("platform", "web")
                         put("type", 2)
                         put("key", token)
@@ -172,6 +182,7 @@ object LiveDataWebSocket {
                         .build()
 
                 var authed = false
+                val lastReceivedAt = AtomicLong(System.nanoTime())
 
                 val listener =
                     object : WebSocketListener() {
@@ -198,6 +209,7 @@ object LiveDataWebSocket {
                             webSocket: WebSocket,
                             bytes: ByteString,
                         ) {
+                            lastReceivedAt.set(System.nanoTime())
                             val data = bytes.toByteArray()
                             try {
                                 val events = handlePacketBytes(data)
@@ -208,9 +220,16 @@ object LiveDataWebSocket {
                                         authTimeoutTask.getAndSet(null)?.cancel(false)
                                         val hbFuture =
                                             scheduler.scheduleWithFixedDelay({
-                                                @Suppress("SpreadOperator")
-                                                webSocket.send(ByteString.of(*heartbeatPacket))
-                                            }, 30, 30, TimeUnit.SECONDS)
+                                                val silentMs = (System.nanoTime() - lastReceivedAt.get()) / 1_000_000
+                                                if (silentMs > SILENCE_TIMEOUT_MS) {
+                                                    logger.warn { "No data for ${silentMs}ms, reconnecting" }
+                                                    // 触发 onFailure → 重连
+                                                    webSocket.cancel()
+                                                } else {
+                                                    @Suppress("SpreadOperator")
+                                                    webSocket.send(ByteString.of(*heartbeatPacket))
+                                                }
+                                            }, HEARTBEAT_SECONDS, HEARTBEAT_SECONDS, TimeUnit.SECONDS)
                                         heartbeatTask.getAndSet(hbFuture)?.cancel(true)
                                         logger.info { "Auth success, heartbeat started" }
                                     } else if (event is AuthFailedSignal) {
@@ -265,14 +284,18 @@ object LiveDataWebSocket {
 
             val reconnectJob =
                 launch {
-                    // 首次获取 token
-                    try {
-                        fetchDanmuInfo()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.error(e) { "Failed to fetch initial danmu info" }
-                        return@launch
+                    // 首次获取 token；网络刚恢复或偶发风控时会失败，重试几次，否则整场直播都没有弹幕
+                    var fetchAttempt = 0
+                    while (cachedToken == null) {
+                        try {
+                            fetchDanmuInfo()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logger.error(e) { "Failed to fetch initial danmu info (attempt=${fetchAttempt + 1})" }
+                            val waitSeconds = INFO_RETRY_SECONDS.getOrNull(fetchAttempt++) ?: return@launch
+                            delay(waitSeconds * 1000)
+                        }
                     }
 
                     while (isActive) {
@@ -316,7 +339,7 @@ object LiveDataWebSocket {
             }
         }
 
-    private fun buildPacket(
+    internal fun buildPacket(
         op: Int,
         body: ByteArray,
     ): ByteArray {
@@ -337,7 +360,7 @@ object LiveDataWebSocket {
      * 对于认证响应（OP_AUTH_REPLY），返回 [AuthSuccessSignal] 信号。
      * 对于普通消息（OP_MESSAGE），解压后解析 CMD 事件。
      */
-    private fun handlePacketBytes(bytes: ByteArray): List<LiveEvent> {
+    internal fun handlePacketBytes(bytes: ByteArray): List<LiveEvent> {
         val result = mutableListOf<LiveEvent>()
         var off = 0
         while (off + 16 <= bytes.size) {
@@ -391,8 +414,8 @@ object LiveDataWebSocket {
                     }
                 }
 
-                OP_HEARTBEAT -> {
-                }
+                // 回复内容是人气值，未使用；收到即代表连接正常
+                OP_HEARTBEAT_REPLY -> Unit
             }
 
             off += packetLen
@@ -402,7 +425,8 @@ object LiveDataWebSocket {
 
     private fun handleJsonMessage(body: ByteArray): LiveEvent? {
         val strData = body.toString(Charsets.UTF_8).trim()
-        if (strData.isBlank()) return null
+        // 热门直播间每秒上百条礼物、进场等消息，先看有没有需要的类型，避免逐条完整解析 JSON
+        if (USED_COMMANDS.none { strData.contains(it) }) return null
         val dataJson = runCatching { json.parseToJsonElement(strData).jsonObject }.getOrNull() ?: return null
         val cmd = dataJson["cmd"]?.jsonPrimitive?.content ?: return null
 
@@ -491,6 +515,10 @@ object LiveDataWebSocket {
             }
         }.getOrNull()
     }
+
+    /** 带引号匹配，避免把数量最多、又用不到的 INTERACT_WORD_V2 也算进来；弹幕命令可能带后缀，只匹配开头。 */
+    private val USED_COMMANDS =
+        listOf("\"DANMU_MSG", "\"ONLINE_RANK_COUNT\"", "\"INTERACT_WORD\"", "\"WATCHED_CHANGE\"")
 
     private fun readInt(
         bytes: ByteArray,

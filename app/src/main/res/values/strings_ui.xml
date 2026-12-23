@@ -289,6 +289,7 @@
     <string name="search_result_content_1">视频</string>
     <string name="search_result_content_2">用户</string>
     <string name="search_result_content_3">直播间</string>
+    <string name="search_result_content_empty">没有找到相关内容</string>
     <string name="search_result_filter_1">综合排序</string>
     <string name="search_result_filter_10">60分钟以上</string>
     <string name="search_result_filter_11">排序方式</string>

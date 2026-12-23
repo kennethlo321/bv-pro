@@ -95,7 +95,9 @@ fun NavGraphBuilder.videoPlayerScreen(navController: NavController) {
         // 全屏 + 隐藏系统栏，并按播放状态保持屏幕常亮（issue #283）
         val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
         PlayerWindowEffect(
-            keepScreenOn = playerUiState.playerState == PlayerState.Playing || playerUiState.isBuffering,
+            keepScreenOn =
+                playerUiState.playerState == PlayerState.Playing ||
+                    (playerUiState.isBuffering && playerUiState.playRequested),
         )
 
         VideoPlayerScreen(

@@ -67,6 +67,8 @@ data class TypedSearchResult(
     val isLoading: Boolean = false,
     val hasMore: Boolean = true,
     val error: Boolean = false,
+    /** 失败原因；null 时只显示「加载失败」。 */
+    val errorMessage: String? = null,
 ) {
     val count: Int get() = items.size
 }

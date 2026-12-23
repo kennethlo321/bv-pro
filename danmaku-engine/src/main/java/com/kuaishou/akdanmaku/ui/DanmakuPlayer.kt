@@ -32,6 +32,7 @@ import android.os.Looper
 import android.os.Message
 import android.util.Log
 import android.view.Choreographer
+import android.view.View
 import com.kuaishou.akdanmaku.DanmakuConfig
 import com.kuaishou.akdanmaku.data.DanmakuItem
 import com.kuaishou.akdanmaku.data.DanmakuItemData
@@ -70,6 +71,9 @@ class DanmakuPlayer(
         internal const val NOTIFY_DISPLAYER_SIZE_CHANGE = 2201
 
         private const val PLAYER_WIDTH = 682
+
+        /** 暂停且画面没有变化时，隔多久检查一次设置、数据有没有变。 */
+        private const val PAUSED_CHECK_INTERVAL_MS = 100L
         const val MIN_DANMAKU_DURATION: Long = 4000
         const val MAX_DANMAKU_DURATION_HIGH_DENSITY: Long = 9000
 
@@ -94,6 +98,9 @@ class DanmakuPlayer(
 
     @Volatile
     private var started = false
+
+    /** 上一帧已请求重画、需要等绘制开始才能计算下一帧；只在引擎线程读写。 */
+    private var awaitingDraw = true
 
     private val dataSystem: DataSystem?
         get() = engine.getSystem(DataSystem::class.java)
@@ -137,11 +144,20 @@ class DanmakuPlayer(
             engine.step(deltaTimeSeconds)
         } else {
             // Prepare next frameCallback.
-            postFrameCallback()
+            if (awaitingDraw || !engine.isPaused) {
+                postFrameCallback()
+            } else {
+                actionHandler.sendEmptyMessageDelayed(MSG_FRAME_UPDATE, PAUSED_CHECK_INTERVAL_MS)
+            }
             // update entities before system update
             engine.preAct()
-            // Wait for acquiring a permit.
-            drawSemaphore.acquire()
+            if (awaitingDraw) {
+                // Wait for acquiring a permit.
+                drawSemaphore.acquire()
+            } else {
+                // 画面空着、没有绘制来推进时钟，由这里推进
+                engine.step()
+            }
         }
         if (!started || isReleased) {
             return
@@ -150,9 +166,17 @@ class DanmakuPlayer(
         // Do work in actionThread.
         engine.act()
         // Post invalidate view to force onDraw's call on next frame.
-        startTrace("postInvalidate")
-        danmakuView?.get()?.postInvalidateOnAnimation()
-        endTrace()
+        // 画面没有变化时不重画：否则暂停或没有弹幕时，整个播放页仍会每秒重画 60 次。
+        // 页面不可见时照旧请求绘制并等待，引擎线程就此休眠，直到页面再次显示。
+        val view = danmakuView?.get()
+        val draw = isManualStep || engine.needsDraw || view == null || view.windowVisibility != View.VISIBLE
+        if (draw) {
+            startTrace("postInvalidate")
+            if (!awaitingDraw) drawSemaphore.drainPermits()
+            view?.postInvalidateOnAnimation()
+            endTrace()
+        }
+        awaitingDraw = draw
         endTrace()
     }
 
@@ -213,11 +237,12 @@ class DanmakuPlayer(
             updateConfig(it)
         }
         engine.start()
-        if (!started) {
+        if (!isManualStep) {
+            // 已启动时也立即安排一帧：暂停期间引擎线程隔一段时间才检查一次
             started = true
-            if (!isManualStep) {
-                actionHandler.post { postFrameCallback() }
-            }
+            actionHandler.post { postFrameCallback() }
+        } else {
+            started = true
         }
     }
 
@@ -269,6 +294,13 @@ class DanmakuPlayer(
         dataSystem?.addItems(items)
         return items
     }
+
+    /** 直播时设为 true：播完的弹幕随即丢弃，长时间观看不会一直占用内存。 */
+    var dropsPassed: Boolean
+        get() = dataSystem?.dropsPassed ?: false
+        set(value) {
+            dataSystem?.dropsPassed = value
+        }
 
     /**
      * 清空所有已加载与待处理的弹幕数据，引擎保持可用。

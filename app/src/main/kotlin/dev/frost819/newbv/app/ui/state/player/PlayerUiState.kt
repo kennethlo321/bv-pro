@@ -37,6 +37,13 @@ data class PlayerUiState(
     val subType: Int = 0,
     // 播放状态
     val playerState: PlayerState = PlayerState.Ready,
+    /**
+     * 用户是否希望播放。
+     *
+     * 与 [playerState] 不同：缓冲或加载期间播放器并未真正播放，但意图仍是「播放」。
+     * 暂停、按主页键离开、打开评论等都把它置为 false，加载完成后据此决定是否起播。
+     */
+    val playRequested: Boolean = true,
     val isBuffering: Boolean = false,
     val videoShot: VideoShot? = null,
     val clock: Pair<Int, Int> = Pair(0, 0),

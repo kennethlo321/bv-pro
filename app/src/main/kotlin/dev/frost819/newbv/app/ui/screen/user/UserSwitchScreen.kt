@@ -20,11 +20,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +48,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.GlassButton
+import dev.frost819.newbv.app.ui.component.GlassOutlinedButton
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.viewmodel.user.UserSwitchViewModel
@@ -53,7 +62,7 @@ import dev.frost819.newbv.data.db.entity.UserEntity
  * 显示所有已登录的账户列表，支持：
  * - 点击切换账户
  * - 添加新账户（跳转登录页）
- * - 删除账户
+ * - 删除账户（先弹窗确认）
  *
  * 从登录页返回时自动刷新用户列表。
  *
@@ -69,6 +78,7 @@ fun UserSwitchScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val focusSaver = rememberFocusSaver()
     focusSaver.RestoreFocus()
+    var userToDelete by remember { mutableStateOf<UserEntity?>(null) }
 
     LifecycleResumeEffect(Unit) {
         viewModel.updateData()
@@ -130,7 +140,7 @@ fun UserSwitchScreen(
                             user = user,
                             isCurrentUser = user.uid == uiState.currentUid,
                             onClick = { viewModel.switchUser(user) },
-                            onDelete = { viewModel.deleteUser(user) },
+                            onDelete = { userToDelete = user },
                             modifier = Modifier.focusSaverItem(focusSaver, "user_${user.uid}"),
                         )
                     }
@@ -144,6 +154,61 @@ fun UserSwitchScreen(
             }
         }
     }
+
+    userToDelete?.let { user ->
+        DeleteUserDialog(
+            user = user,
+            onConfirm = {
+                userToDelete = null
+                viewModel.deleteUser(user)
+            },
+            onDismiss = { userToDelete = null },
+        )
+    }
+}
+
+/**
+ * 删除账号确认弹窗。
+ *
+ * 删除后需重新扫码登录，焦点默认放在「取消」，避免连按 OK 误删。
+ *
+ * @param user 待删除的用户。
+ * @param onConfirm 确认删除回调。
+ * @param onDismiss 取消回调。
+ */
+@Composable
+private fun DeleteUserDialog(
+    user: UserEntity,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val cancelFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { cancelFocusRequester.requestFocus() } }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.user_switch_delete_confirm)) },
+        text = { Text(text = user.username.ifEmpty { "UID: ${user.uid}" }) },
+        confirmButton = {
+            GlassButton(
+                onClick = onConfirm,
+                modifier = Modifier.touchClickable(onClick = onConfirm),
+            ) {
+                Text(text = stringResource(R.string.user_switch_delete_confirm_btn))
+            }
+        },
+        dismissButton = {
+            GlassOutlinedButton(
+                onClick = onDismiss,
+                modifier =
+                    Modifier
+                        .focusRequester(cancelFocusRequester)
+                        .touchClickable(onClick = onDismiss),
+            ) {
+                Text(text = stringResource(R.string.user_switch_cancel))
+            }
+        },
+    )
 }
 
 /**

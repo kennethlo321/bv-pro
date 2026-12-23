@@ -178,6 +178,7 @@ internal fun FavoriteFolderDialog(
                                         onUpdate(selectedIds.toList())
                                     },
                                 ),
+                            colors = dev.frost819.newbv.app.ui.component.readableFilterChipColors(),
                         ) {
                             Text(
                                 text = folder.title,

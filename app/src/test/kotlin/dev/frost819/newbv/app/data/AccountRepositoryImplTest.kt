@@ -279,6 +279,25 @@ class AccountRepositoryImplTest {
         }
 
     @Test
+    fun `logout clears the session used to sign requests`() =
+        runTest {
+            Prefs.isLogin = true
+            Prefs.uid = 100L
+            BiliHttpApi.sessData = "sess"
+            BiliHttpApi.biliJct = "jct"
+            BiliHttpApi.mid = 100L
+            BiliHttpApi.accessToken = "token"
+            coEvery { userDao.findUserByUid(100L) } returns null
+
+            repository.logout()
+
+            assertThat(BiliHttpApi.sessData).isEmpty()
+            assertThat(BiliHttpApi.biliJct).isEmpty()
+            assertThat(BiliHttpApi.mid).isNull()
+            assertThat(BiliHttpApi.accessToken).isEmpty()
+        }
+
+    @Test
     fun `logout deletes user from DB if exists`() =
         runTest {
             val user = UserEntity(uid = 100L, username = "test", avatar = "", auth = "{}")

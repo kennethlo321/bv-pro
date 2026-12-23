@@ -103,7 +103,9 @@ class LiveAreaListViewModel
                     val (newItems, hasMore) = pair
                     _uiState.update {
                         it.copy(
-                            items = it.items + newItems,
+                            // 列表按人气排序，翻页期间排名变化会让同一直播间再次出现；
+                            // 重复的 roomId 会令网格因 key 重复而崩溃
+                            items = (it.items + newItems).distinctBy { room -> room.roomId },
                             hasMore = hasMore,
                             isLoading = false,
                             isError = false,

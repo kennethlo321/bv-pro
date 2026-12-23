@@ -6,9 +6,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import dev.frost819.newbv.biliapi.entity.IpFamilyPreference
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,8 +19,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.properties.ReadWriteProperty
@@ -78,10 +78,7 @@ class PrefDelegate<T, P>(
     ) {
         val persistValue = save(value)
         flow.value = persistValue
-        val dataStore = Prefs.dataStore
-        Prefs.launchPersist {
-            dataStore.edit { prefs -> prefs[key] = persistValue }
-        }
+        Prefs.persist(key, persistValue)
     }
 
     /** 重置内存缓存为默认值的持久化形式（用于 [Prefs.clear]）。 */
@@ -136,9 +133,6 @@ object Prefs {
     /** 初始化状态标志，防止重复初始化。 */
     @Volatile
     private var initialized = false
-
-    /** 持久化写入互斥锁，避免并发 edit 冲突。 */
-    private val persistMutex = Mutex()
 
     // ===== 委托工厂 =====
 
@@ -422,7 +416,7 @@ object Prefs {
     /** 改介面語言並等寫入完成（之後會重新啟動 app，唔可以只係排隊寫）。 */
     suspend fun saveAppLanguage(language: AppLanguage) {
         appLanguage = language
-        persistMutex.withLock { dataStore.edit { it[PrefKeys.appLanguage] = language.ordinal } }
+        awaitWrites()
     }
 
     // --- 存储设置（PRD 7.6） ---
@@ -490,15 +484,46 @@ object Prefs {
         }
     }
 
-    /**
-     * 在持久化协程作用域中执行写操作。
-     *
-     * 使用互斥锁保证写入串行（DataStore 内部已串行，此处做二次保护避免并发 edit）。
-     */
-    internal fun launchPersist(block: suspend () -> Unit) {
+    /** 排队等待写入的一项；[done] 不为空时只是标记，见 [awaitWrites]。 */
+    private class Write(
+        val store: DataStore<Preferences>? = null,
+        val key: Preferences.Key<Any?>? = null,
+        val value: Any? = null,
+        val done: CompletableDeferred<Unit>? = null,
+    )
+
+    /** 写入队列：严格按改动顺序写，同一项连续改几次时，最后留下的一定是最后一次的值。 */
+    private val writes = Channel<Write>(Channel.UNLIMITED)
+
+    init {
         scope.launch {
-            persistMutex.withLock { block() }
+            for (first in writes) {
+                // 把已在排队的一并写入：连续改几项时只写一次存储
+                val batch = mutableListOf(first)
+                while (true) batch += writes.tryReceive().getOrNull() ?: break
+                batch.filter { it.store != null }.groupBy { it.store!! }.forEach { (store, items) ->
+                    // 单次写入失败（如存储已满）不影响后续
+                    runCatching { store.edit { prefs -> items.forEach { prefs[it.key!!] = it.value } } }
+                        .onFailure { println("Prefs: failed to save settings: $it") }
+                }
+                batch.forEach { it.done?.complete(Unit) }
+            }
         }
+    }
+
+    /** 异步写入一项，不阻塞调用方。 */
+    internal fun <P> persist(
+        key: Preferences.Key<P>,
+        value: P,
+    ) {
+        writes.trySend(Write(dataStore, key as Preferences.Key<Any?>, value))
+    }
+
+    /** 等到目前为止的改动全部写入。 */
+    internal suspend fun awaitWrites() {
+        val done = CompletableDeferred<Unit>()
+        writes.trySend(Write(done = done))
+        done.await()
     }
 
     /**

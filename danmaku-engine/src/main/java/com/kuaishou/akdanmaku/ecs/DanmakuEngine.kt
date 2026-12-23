@@ -171,8 +171,14 @@ class DanmakuEngine(
     }
 
     internal fun pause() {
+        // 画面没有弹幕时不逐帧绘制，先把时钟推进到此刻再停
+        timer.step()
         timer.paused = true
     }
+
+    /** 最近一次 [act] 之后画面是否需要重画；空画面或暂停且无变化时为 false。 */
+    internal val needsDraw: Boolean
+        get() = getSystem(RenderSystem::class.java)?.needsDraw ?: true
 
     internal fun release() {
         timer.paused = true
@@ -197,6 +203,8 @@ class DanmakuEngine(
     internal fun getConfig(): DanmakuConfig? = getSystem(DanmakuSystem::class.java)?.newConfig
 
     internal fun updateTimerFactor(factor: Float) {
+        // 之前的时间按旧倍速计算
+        timer.step()
         timer.factor = factor
     }
 }
