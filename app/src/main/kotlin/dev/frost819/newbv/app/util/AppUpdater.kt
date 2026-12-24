@@ -13,6 +13,9 @@ import androidx.core.net.toUri
 import dev.frost819.newbv.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -55,6 +58,24 @@ object AppUpdater {
     }
 
     private val repo get() = BuildConfig.GITHUB_REPO
+    private val _prompt = MutableStateFlow<Result.Available?>(null)
+
+    /**
+     * 而家要問用家嘅更新，冇就係 null。成個 app 得 MainActivity 一個彈窗睇住佢，
+     * 所以開 app 嘅自動檢查同設定頁嘅「檢查更新」唔會疊埋兩個。
+     */
+    val prompt: StateFlow<Result.Available?> = _prompt.asStateFlow()
+
+    /** 彈窗問用家裝唔裝 [update]。 */
+    fun offer(update: Result.Available) {
+        _prompt.value = update
+    }
+
+    /** 收起彈窗：用家揀咗稍後，或者已經交咗俾系統安裝。 */
+    fun closePrompt() {
+        _prompt.value = null
+    }
+
     val isConfigured: Boolean get() = repo.isNotBlank()
 
     /** 檢查更新。 */
@@ -94,6 +115,18 @@ object AppUpdater {
             }.getOrDefault(Result.Failed)
         }
 
+    /** 用家自己撳「檢查更新」。查到就當今日檢查過，自動檢查唔會再彈一次。 */
+    suspend fun checkNow(
+        context: Context,
+        currentVersion: String,
+    ): Result {
+        val result = check(currentVersion)
+        if (result != Result.Failed && result != Result.NotConfigured) {
+            prefs(context).edit { putInt(KEY_LAST_CHECK_DAY, todayKey()) }
+        }
+        return result
+    }
+
     /**
      * 每日第一次開 app 先檢查；今日已經成功檢查過就唔再問。
      * 檢查失敗唔記錄，下次開 app 會再試。只喺有新版本時返回結果。
@@ -103,10 +136,12 @@ object AppUpdater {
         currentVersion: String,
     ): Result.Available? {
         if (!isConfigured) return null
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val today = todayKey()
         if (prefs.getInt(KEY_LAST_CHECK_DAY, 0) == today) return null
         val result = check(currentVersion)
+        // 等緊結果嗰陣，用家可能已經喺設定頁自己檢查過
+        if (prefs.getInt(KEY_LAST_CHECK_DAY, 0) == today) return null
         if (result != Result.Failed) prefs.edit { putInt(KEY_LAST_CHECK_DAY, today) }
         return result as? Result.Available
     }
@@ -259,6 +294,8 @@ object AppUpdater {
             trimmed.substring(0, idx) to trimmed.substring(idx + 1).ifBlank { null }
         }
     }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun todayKey(): Int {
         val c = Calendar.getInstance()

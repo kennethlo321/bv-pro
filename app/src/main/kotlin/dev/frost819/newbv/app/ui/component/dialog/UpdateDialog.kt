@@ -23,7 +23,7 @@ import java.io.File
 
 /**
  * 有新版本時嘅彈窗：「立即更新」下載 APK 再交俾系統安裝，「稍後」關閉。
- * 下載期間顯示進度；關閉彈窗會取消下載。
+ * 下載期間顯示進度；關閉彈窗會取消下載。交咗俾系統安裝就自己閂，唔會留喺系統安裝畫面後面。
  */
 @Composable
 fun UpdateDialog(
@@ -42,10 +42,13 @@ fun UpdateDialog(
         job?.cancel()
         onDismiss()
     }
+    val install: (File) -> Unit = { apk ->
+        if (AppUpdater.install(context, apk)) onDismiss() else status = str(R.string.update_dialog_2)
+    }
     val start: () -> Unit = {
         val cached = downloadedApk?.takeIf { it.exists() && it.length() > 0L }
         if (cached != null) {
-            status = if (AppUpdater.install(context, cached)) null else str(R.string.update_dialog_2)
+            install(cached)
         } else if (job?.isActive != true) {
             status = null
             progress = 0f
@@ -53,13 +56,12 @@ fun UpdateDialog(
                 scope.launch {
                     val apk = AppUpdater.download(context.applicationContext, update) { p -> progress = p }
                     progress = null
-                    if (apk != null) downloadedApk = apk
-                    status =
-                        when {
-                            apk == null -> str(R.string.update_dialog_1)
-                            AppUpdater.install(context, apk) -> null
-                            else -> str(R.string.update_dialog_2)
-                        }
+                    if (apk == null) {
+                        status = str(R.string.update_dialog_1)
+                    } else {
+                        downloadedApk = apk
+                        install(apk)
+                    }
                 }
         }
     }

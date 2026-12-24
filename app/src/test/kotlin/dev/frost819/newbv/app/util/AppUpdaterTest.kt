@@ -35,4 +35,14 @@ class AppUpdaterTest {
         assertThat(AppUpdater.compareVersions("2.1", "2.1-beta1")).isGreaterThan(0)
         assertThat(AppUpdater.compareVersions("2.1-beta1", "2.1")).isLessThan(0)
     }
+
+    @Test
+    fun `automatic and manual checks share one prompt`() {
+        val update = AppUpdater.Result.Available("9.9", "https://example.com/a", "")
+        AppUpdater.offer(update)
+        AppUpdater.offer(update.copy())
+        assertThat(AppUpdater.prompt.value).isEqualTo(update)
+        AppUpdater.closePrompt()
+        assertThat(AppUpdater.prompt.value).isNull()
+    }
 }

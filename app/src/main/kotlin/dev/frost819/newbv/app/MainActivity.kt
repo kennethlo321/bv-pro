@@ -12,9 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,12 +70,13 @@ class MainActivity : ComponentActivity() {
                         AppNavHost(startDestination = HomeRoute)
                     }
                     // 每日第一次開 app：等首頁出咗先喺背景檢查更新，有新版本先彈窗
-                    var update by remember { mutableStateOf<AppUpdater.Result.Available?>(null) }
+                    // 設定頁嘅「檢查更新」都係用呢個彈窗
+                    val update by AppUpdater.prompt.collectAsState()
                     LaunchedEffect(Unit) {
                         delay(3_000)
-                        update = AppUpdater.checkDaily(applicationContext, BuildConfig.VERSION_NAME)
+                        AppUpdater.checkDaily(applicationContext, BuildConfig.VERSION_NAME)?.let(AppUpdater::offer)
                     }
-                    update?.let { UpdateDialog(update = it, onDismiss = { update = null }) }
+                    update?.let { UpdateDialog(update = it, onDismiss = AppUpdater::closePrompt) }
                 }
             }
         }

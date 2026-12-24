@@ -19,11 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -35,7 +32,6 @@ import dev.frost819.newbv.R
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.GlassButton as Button
 import dev.frost819.newbv.app.ui.component.focusSaverItem
-import dev.frost819.newbv.app.ui.component.dialog.UpdateDialog
 import dev.frost819.newbv.app.util.AppUpdater
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.core.focus.touchClickable
@@ -48,7 +44,7 @@ import kotlinx.coroutines.launch
  *
  * 左对齐的「标签：值」两栏排版：先显示应用名称与版本，再显示厂商、型号、系统、屏幕、SOC、内存、存储，
  * 最后是「編解碼資訊」同「檢查更新」兩個按鈕。
- * 「檢查更新」讀本分支自己嘅 GitHub Releases（[AppUpdater]），有新版本就彈 [UpdateDialog]；
+ * 「檢查更新」讀本分支自己嘅 GitHub Releases（[AppUpdater]），有新版本就由 MainActivity 彈更新視窗；
  * 唔會用原版上游嘅更新源（改名/改簽名後裝上游 APK 會失敗或覆蓋本分支）。
  *
  * @param onOpenMediaCodec 点击"编解码信息"按钮的回调。
@@ -129,13 +125,11 @@ fun InfoSetting(
         InfoRow(str(R.string.info_setting_8), str(R.string.info_setting_9, storageInfo.first, storageInfo.second))
 
         val buttonModifier = screenFocusSaver?.let { Modifier.focusSaverItem(it, "content_media_codec") } ?: Modifier
-        var update by remember { mutableStateOf<AppUpdater.Result.Available?>(null) }
-        update?.let { UpdateDialog(update = it, onDismiss = { update = null }) }
         val checkUpdate: () -> Unit = {
             scope.launch {
-                val result = AppUpdater.check(BuildConfig.VERSION_NAME)
+                val result = AppUpdater.checkNow(context.applicationContext, BuildConfig.VERSION_NAME)
                 if (result is AppUpdater.Result.Available) {
-                    update = result
+                    AppUpdater.offer(result)
                 } else {
                     ToastUtils.show(context, AppUpdater.message(result))
                 }
