@@ -1,6 +1,6 @@
 // 网页服务相关逻辑：请求日志列表、渲染卡片、触发下载/生成
 //
-// 约定后端接口：
+// 约定后端接口（网址前面还有访问码，所以一律用相对于 logs_ui/ 的地址）：
 // - GET /api/logs/list -> JSON Array [{ name, size, lastModified, type }]
 // - GET /api/logs/{filename} -> 下载（保持原文件名）
 // - GET /api/logs/create-manual-and-download -> 生成并下载
@@ -35,7 +35,7 @@
   }
 
   async function fetchLogList() {
-    var resp = await fetch("/api/logs/list", { cache: "no-store" });
+    var resp = await fetch("../api/logs/list", { cache: "no-store" });
     if (!resp.ok) {
       var text = "";
       try {
@@ -65,7 +65,7 @@
     downloadBtn.className = "download-btn";
     downloadBtn.setAttribute("icon", "download");
     downloadBtn.setAttribute("selectable", "");
-    downloadBtn.setAttribute("href", "/api/logs/" + encodeURIComponent(originalName));
+    downloadBtn.setAttribute("href", "../api/logs/" + encodeURIComponent(originalName));
     downloadBtn.setAttribute("download", originalName);
 
     var bar = document.createElement("div");
@@ -135,7 +135,7 @@
   }
 
   async function createManualAndDownload() {
-    window.open("/api/logs/create-manual-and-download", "_blank");
+    window.open("../api/logs/create-manual-and-download", "_blank");
     setTimeout(function () {
       refresh().catch(function () { });
     }, 1500);

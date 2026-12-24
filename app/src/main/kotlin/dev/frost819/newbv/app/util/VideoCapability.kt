@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import dev.frost819.newbv.core.log.Loggers
 import dev.frost819.newbv.data.datastore.Prefs
 import dev.frost819.newbv.data.datastore.VideoCodec
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 视频解码能力描述。
@@ -111,8 +112,10 @@ class MediaCodecVideoCapabilityProvider(
     private val useSoftwareDecoder: () -> Boolean = { Prefs.enableSoftwareVideoDecoder },
 ) : VideoCapabilityProvider {
     private val logger = Loggers.get("VideoCapability")
-    private val cache = mutableMapOf<String, Boolean>()
-    private val hardwareCache = mutableMapOf<String, HardwareDecode>()
+
+    // 单例，会被主线程和 IO 线程同时查询
+    private val cache = ConcurrentHashMap<String, Boolean>()
+    private val hardwareCache = ConcurrentHashMap<String, HardwareDecode>()
 
     override fun isDecodable(profile: VideoDecodeProfile): Boolean {
         val mime = profile.codec.mimeType ?: return true

@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.security.KeyStore
 
 /**
  * [OkHttpUtil] 的插桩测试。
@@ -28,6 +29,17 @@ class OkHttpUtilTest {
     fun generateCustomSslOkHttpClient_returnsValidClient() {
         val client: OkHttpClient = OkHttpUtil.generateCustomSslOkHttpClient(context)
         assertThat(client).isNotNull()
+    }
+
+    /** 需要先在设备上安装一张用户证书才有实际意义；没有时自动通过。 */
+    @Test
+    fun userInstalledCertificatesAreNotTrusted() {
+        val store = KeyStore.getInstance("AndroidCAStore").apply { load(null, null) }
+        val userCerts = store.aliases().toList().filter { it.startsWith("user:") }.map { store.getCertificate(it) }
+        val trusted = OkHttpUtil.generateCustomSslOkHttpClient(context).x509TrustManager!!.acceptedIssuers.toList()
+
+        assertThat(trusted).isNotEmpty()
+        assertThat(trusted.intersect(userCerts.toSet())).isEmpty()
     }
 
     @Test

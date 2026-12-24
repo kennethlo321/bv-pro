@@ -15,22 +15,27 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondFile
+import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.security.SecureRandom
 
 /**
  * 本地 HTTP 日志服务器。
  *
  * 使用 Ktor CIO 引擎在随机端口启动，提供日志管理 Web UI 和 REST API。
- * 浏览器访问 `http://<设备IP>:<端口>/` 即可查看和下载日志文件。
+ * 浏览器访问 `http://<设备IP>:<端口>/<访问码>/` 即可查看和下载日志文件。
+ * 访问码每次启动时随机生成，只显示在电视上；没有访问码的请求一律 404，
+ * 避免同一局域网内的其他人读取日志。
  *
- * 路由：
+ * 路由（均以 `/<访问码>` 开头）：
  * - `GET /` — 日志管理首页（index.html）
  * - `GET /logs_ui/{path...}` — 静态资源（CSS/JS/字体）
  * - `GET /api/logs/list` — 手动日志和崩溃日志文件列表 JSON
@@ -54,6 +59,9 @@ class HttpServer(
     @Volatile
     private var resolvedPort: Int? = null
 
+    @Volatile
+    private var accessCode: String = ""
+
     /**
      * 启动 HTTP 服务器。
      *
@@ -65,6 +73,7 @@ class HttpServer(
             logger.warn { "HttpServer already running" }
             return
         }
+        accessCode = newAccessCode()
         server =
             embeddedServer(CIO, port = 0) {
                 configureRoutes()
@@ -102,13 +111,21 @@ class HttpServer(
      */
     fun getPort(): Int? = resolvedPort
 
+    /** 本次启动的访问码，网址的第一段路径。 */
+    fun getAccessCode(): String = accessCode
+
     // ── 路由配置 ──────────────────────────────────────────────────────
 
     private fun Application.configureRoutes() {
+        val code = accessCode
         routing {
-            homeRoute()
-            staticAssetsRoute()
-            logsApiRoute()
+            route("/$code") {
+                // 手动输入网址时常漏掉结尾的斜线，页面里的相对地址需要它
+                get { call.respondRedirect("/$code/") }
+                homeRoute()
+                staticAssetsRoute()
+                logsApiRoute()
+            }
         }
     }
 
@@ -128,7 +145,7 @@ class HttpServer(
     private fun Route.staticAssetsRoute() {
         get("/logs_ui/{path...}") {
             val segments = call.parameters.getAll("path").orEmpty()
-            val relPath = segments.joinToString("/").ifBlank { "index.html" }
+            val relPath = segments.joinToString("/")
 
             if (relPath.contains("..") || relPath.contains("\\")) {
                 return@get call.respondText("forbidden", status = HttpStatusCode.Forbidden)
@@ -266,5 +283,14 @@ class HttpServer(
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
+
+        /** 去掉了容易看错的 0/o、1/l/i，方便照着电视手动输入。 */
+        private const val CODE_CHARS = "23456789abcdefghjkmnpqrstuvwxyz"
+        private const val CODE_LENGTH = 6
+
+        private fun newAccessCode(): String {
+            val random = SecureRandom()
+            return String(CharArray(CODE_LENGTH) { CODE_CHARS[random.nextInt(CODE_CHARS.length)] })
+        }
     }
 }

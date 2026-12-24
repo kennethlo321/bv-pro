@@ -100,6 +100,42 @@ class HttpServerTest {
         assertThat(status).isEqualTo(404)
     }
 
+    // ── 访问码 ────────────────────────────────────────────────────────
+
+    @Test
+    fun `requests without the access code return 404`() {
+        val paths = listOf("/", "/logs_ui/index.html", "/api/logs/list", "/api/logs/create-manual-and-download")
+
+        assertThat(paths.map { httpGet(it, code = null).first }.toSet()).containsExactly(404)
+        assertThat(httpGet("/api/logs/logs_manual_2026-01-01_10-00-00.log", code = null).first).isEqualTo(404)
+        // 没有访问码时连生成日志都不应触发
+        assertThat(logFiles).hasSize(2)
+    }
+
+    @Test
+    fun `requests with a wrong access code return 404`() {
+        assertThat(httpGet("/api/logs/list", code = "zzzzzzz").first).isEqualTo(404)
+    }
+
+    @Test
+    fun `address without trailing slash opens the page`() {
+        val (status, body) = httpGet("")
+        assertThat(status).isEqualTo(200)
+        assertThat(body).contains("test")
+    }
+
+    @Test
+    fun `access code changes on every start`() {
+        val first = server.getAccessCode()
+        server.stop()
+        server.start()
+
+        assertThat(first).matches("[2-9a-z]{6}")
+        assertThat(server.getAccessCode()).isNotEqualTo(first)
+        assertThat(httpGet("/api/logs/list", code = first).first).isEqualTo(404)
+        assertThat(httpGet("/api/logs/list").first).isEqualTo(200)
+    }
+
     // ── 静态资源路由 ──────────────────────────────────────────────────
 
     @Test
@@ -256,10 +292,13 @@ class HttpServerTest {
         return file
     }
 
-    /** 发送 GET 请求，返回状态码和响应体。 */
-    private fun httpGet(path: String): Pair<Int, String> {
+    /** 发送 GET 请求（默认带正确的访问码），返回状态码和响应体。 */
+    private fun httpGet(
+        path: String,
+        code: String? = server.getAccessCode(),
+    ): Pair<Int, String> {
         val port = server.getPort() ?: return -1 to "server not running"
-        val url = URL("http://localhost:$port$path")
+        val url = URL("http://localhost:$port${code?.let { "/$it" }.orEmpty()}$path")
         val conn = url.openConnection() as HttpURLConnection
         return try {
             conn.requestMethod = "GET"

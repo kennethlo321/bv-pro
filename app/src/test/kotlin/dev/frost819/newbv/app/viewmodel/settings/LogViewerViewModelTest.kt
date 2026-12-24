@@ -39,6 +39,7 @@ class LogViewerViewModelTest {
 
         httpServer = mockk(relaxed = true)
         every { httpServer.getPort() } returns 8080
+        every { httpServer.getAccessCode() } returns "k7m2p9"
         crashHandler = mockk(relaxed = true)
         every { crashHandler.listManualLogs() } returns emptyList()
         every { crashHandler.listCrashLogs() } returns emptyList()
@@ -117,7 +118,7 @@ class LogViewerViewModelTest {
         val url = viewModel.getFileUrl(file)
 
         assertThat(url).contains("http://")
-        assertThat(url).contains("/api/logs/logs_manual_test.log")
+        assertThat(url).endsWith(":8080/k7m2p9/api/logs/logs_manual_test.log")
     }
 
     @Test
@@ -125,7 +126,7 @@ class LogViewerViewModelTest {
         val url = viewModel.getServerUrl()
 
         assertThat(url).startsWith("http://")
-        assertThat(url).endsWith("/")
+        assertThat(url).endsWith(":8080/k7m2p9/")
     }
 
     // ── refreshLogs ───────────────────────────────────────────────────

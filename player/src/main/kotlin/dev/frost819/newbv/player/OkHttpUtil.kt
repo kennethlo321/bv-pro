@@ -48,8 +48,9 @@ object OkHttpUtil {
             KeyStore.getInstance(keyStoreType).apply {
                 load(null, null)
 
-                // 复制系统 CA 证书
-                systemKeyStore.aliases().toList().forEach {
+                // 只复制系统 CA 证书：AndroidCAStore 还包含用户自行安装的证书（别名以 user: 开头），
+                // 信任它们会让中间人可以解开流量
+                systemKeyStore.aliases().toList().filterNot { it.startsWith("user:") }.forEach {
                     setCertificateEntry(it, systemKeyStore.getCertificate(it))
                 }
                 // 追加自定义 CA 证书

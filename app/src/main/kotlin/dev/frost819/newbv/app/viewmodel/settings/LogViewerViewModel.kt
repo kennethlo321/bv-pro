@@ -63,7 +63,7 @@ class LogViewerViewModel
                 val host = getLocalIpAddress()
                 _uiState.value =
                     _uiState.value.copy(
-                        serverAddress = "$host:$port",
+                        serverAddress = "$host:$port/${httpServer.getAccessCode()}",
                         isServerReady = port > 0,
                     )
             }
@@ -101,7 +101,7 @@ class LogViewerViewModel
          * 获取当前选中日志文件的下载 URL。
          *
          * @param file 日志文件。
-         * @return 形如 `http://192.168.1.100:12345/api/logs/filename.log` 的 URL。
+         * @return 形如 `http://192.168.1.100:12345/k7m2p9/api/logs/filename.log` 的 URL。
          */
         fun getFileUrl(file: File): String {
             val addr = _uiState.value.serverAddress
@@ -111,7 +111,7 @@ class LogViewerViewModel
         /**
          * 获取服务器首页 URL（用于生成二维码）。
          *
-         * @return 形如 `http://192.168.1.100:12345/` 的 URL。
+         * @return 形如 `http://192.168.1.100:12345/k7m2p9/` 的 URL。
          */
         fun getServerUrl(): String {
             val addr = _uiState.value.serverAddress
@@ -183,7 +183,7 @@ class LogViewerViewModel
  * 日志查看页 UI 状态。
  *
  * @property logFiles 日志文件列表（按时间降序）。
- * @property serverAddress HTTP 服务器地址（`host:port`）。
+ * @property serverAddress HTTP 服务器地址（`host:port/访问码`）。
  * @property isServerReady 服务器是否已启动并获取到端口。
  */
 data class LogViewerUiState(
