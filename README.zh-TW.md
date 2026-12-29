@@ -154,6 +154,14 @@ APK 在 `app\build\outputs\apk\release\`。
 
 [Glass Pro Launcher](https://github.com/kennethlo321/glass-pro-launcher) 是同一作者的電視主畫面：Apple TV 風格的簡潔介面，沒有廣告，可以隱藏應用程式、自訂圖示和名稱，安裝後不需要電腦。介面和 BV Pro 一樣是玻璃風格。
 
+## 推薦：SubOverlay
+
+<a href="https://github.com/kennethlo321/suboverlay"><img src="https://raw.githubusercontent.com/kennethlo321/suboverlay/main/docs/banner.webp" alt="SubOverlay" width="240"></a>
+
+[SubOverlay](https://github.com/kennethlo321/suboverlay)：Android TV 與 Fire TV 專用的零延遲雙語懸浮字幕助手。
+跨平台支援 Emby、Jellyfin、Kodi、Plex 與 Stremio，結合線上字幕搜尋（FFsubsync 自動對齊）與 14 大 AI 翻譯引擎。
+免費、開源、零廣告、全程免電腦設定。
+
 ## 致謝
 
 - [aaa1115910/bv](https://github.com/aaa1115910/bv)：原版 BV
