@@ -148,19 +148,24 @@ adb install -r BV-Pro.apk
 
 APK 在 `app\build\outputs\apk\release\`。
 
-## 推薦：Glass Pro Launcher
+## ☕ 支持 BV Pro
 
-<a href="https://github.com/kennethlo321/glass-pro-launcher"><img src="https://raw.githubusercontent.com/kennethlo321/glass-pro-launcher/main/docs/banner.png" alt="Glass Pro Launcher" width="240"></a>
+BV Pro 完全免費，沒有廣告，也沒有追蹤，是我用自己的時間修改和維護的。如果你喜歡，請我喝杯咖啡，可以幫助我繼續改進它。謝謝！
 
-[Glass Pro Launcher](https://github.com/kennethlo321/glass-pro-launcher) 是同一作者的電視主畫面：Apple TV 風格的簡潔介面，沒有廣告，可以隱藏應用程式、自訂圖示和名稱，安裝後不需要電腦。介面和 BV Pro 一樣是玻璃風格。
+<a href="https://buymeacoffee.com/kennethlo1w"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-## 推薦：SubOverlay
+## 同作者其他作品
 
-<a href="https://github.com/kennethlo321/suboverlay"><img src="https://raw.githubusercontent.com/kennethlo321/suboverlay/main/docs/banner.webp" alt="SubOverlay" width="240"></a>
-
-[SubOverlay](https://github.com/kennethlo321/suboverlay)：Android TV 與 Fire TV 專用的零延遲雙語懸浮字幕助手。
-跨平台支援 Emby、Jellyfin、Kodi、Plex 與 Stremio，結合線上字幕搜尋（FFsubsync 自動對齊）與 14 大 AI 翻譯引擎。
-免費、開源、零廣告、全程免電腦設定。
+<table>
+<tr>
+<td width="112"><a href="https://github.com/kennethlo321/glass-pro-launcher"><img src="https://raw.githubusercontent.com/kennethlo321/suboverlay/main/docs/icons/glass-pro-launcher.png" alt="Glass Pro Launcher" width="88"></a></td>
+<td><a href="https://github.com/kennethlo321/glass-pro-launcher"><b>Glass Pro Launcher</b></a><br>Apple TV 風格毛玻璃 Android TV / Fire TV 桌面，零廣告、全程免電腦。</td>
+</tr>
+<tr>
+<td width="112"><a href="https://github.com/kennethlo321/suboverlay"><img src="https://raw.githubusercontent.com/kennethlo321/suboverlay/main/docs/icons/suboverlay.png" alt="SubOverlay" width="88"></a></td>
+<td><a href="https://github.com/kennethlo321/suboverlay"><b>SubOverlay</b></a><br>Android TV 與 Fire TV 專用的零延遲雙語懸浮字幕助手。</td>
+</tr>
+</table>
 
 ## 致謝
 
