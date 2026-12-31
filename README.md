@@ -120,7 +120,9 @@ BV Pro 与哔哩哔哩官方无关，不支持在中国大陆地区使用。
 
 ## 安装
 
-在 [Releases](../../releases) 下载 APK，用 adb 安装到电视：
+在电视上打开 **Downloader**，输入代码 **7109675**，就会下载最新版。
+
+也可以在 [Releases](../../releases) 下载 APK，用 adb 安装到电视：
 
 ```powershell
 adb connect <电视 IP>:5555

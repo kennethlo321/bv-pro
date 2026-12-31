@@ -120,7 +120,9 @@ BV Pro 與嗶哩嗶哩官方無關，不支援在中國大陸地區使用。
 
 ## 安裝
 
-在 [Releases](../../releases) 下載 APK，用 adb 安裝到電視：
+在電視上開啟 **Downloader**，輸入代碼 **7109675**，就會下載最新版。
+
+也可以在 [Releases](../../releases) 下載 APK，用 adb 安裝到電視：
 
 ```powershell
 adb connect <電視 IP>:5555
